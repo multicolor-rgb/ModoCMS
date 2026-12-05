@@ -107,4 +107,8 @@ return [
     // password-reset mail) when they differ from SERVER_NAME. Leave empty on a
     // normal single-domain installation.
     // 'trusted_hosts' => 'www.example.com, staging.example.com',
+    // IP addresses, prefixes or CIDR ranges of your reverse proxy/CDN. When the
+    // direct peer matches, the real client IP is read from X-Forwarded-For and
+    // used for the security log and brute-force protection.
+    // 'trusted_proxies' => '173.245.48.0/20, 103.21.244.0/22',
 ];

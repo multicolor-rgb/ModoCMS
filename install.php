@@ -488,9 +488,14 @@ HTACCESS;
                 CREATE TABLE login_attempts (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
                     ip_address TEXT NOT NULL,
+                    username TEXT,
+                    user_agent TEXT,
+                    outcome TEXT NOT NULL DEFAULT 'failed',
+                    resolved_at DATETIME,
                     attempted_at DATETIME DEFAULT CURRENT_TIMESTAMP
                 );
                 CREATE INDEX idx_login_attempts_ip_time ON login_attempts(ip_address, attempted_at);
+                CREATE INDEX idx_login_attempts_ip_user_time ON login_attempts(ip_address, username, attempted_at);
             ");
 
             // Seed administrator account
@@ -530,7 +535,9 @@ HTACCESS;
                 'security_brute_force_enabled' => '1',
                 'security_headers_enabled'     => '1',
                 'security_brute_force_max'     => '5',
+                'security_brute_force_ip_max'  => '30',
                 'security_brute_force_window'  => '15',
+                'security_brute_force_exceptions' => '',
                 'security_2fa_enabled'         => '0',
                 'security_csp_enabled'         => '1',
                 'session_idle_timeout'         => '180',

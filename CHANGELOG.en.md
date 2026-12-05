@@ -4,6 +4,20 @@ All notable changes to Modo CMS. Format based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning follows
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- **Security log and IP exceptions** — a new Security page with failed sign-ins (IP, account, User-Agent, status), active blocks, and actions to unblock an account/IP or add trusted addresses (IP, prefix, CIDR).
+- **Global per-IP attempt limit** — new `security_brute_force_ip_max` setting (default 30) alongside the per-account limit.
+- **Real client IP behind a reverse proxy** — `trusted_proxies` option in `modoconfig.php`; `X-Forwarded-For` is honoured only from trusted proxies.
+
+### Fixed
+
+- **Brute-force protection no longer locks every account behind one IP** — the limit is scoped per account + IP, so one user's typos do not block other people behind NAT/proxies.
+- **Failed sign-in history survives unblocking** — entries are marked as resolved (`resolved_at`) and only active attempts count towards the limit.
+- **A successful sign-in clears only its own attempts** — it no longer resets the counter for the whole IP address.
+
 ## [3.7.0] — 2026-11-09
 
 ### Added

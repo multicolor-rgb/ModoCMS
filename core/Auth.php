@@ -54,10 +54,7 @@ final class Auth {
      */
     public static function login(string $identifier, string $password): string {
         $ip = Security::clientIp();
-
-        if (Security::tooManyAttempts($ip)) {
-            return 'locked';
-        }
+        $identifier = trim($identifier);
 
         $db = Database::getConnection();
 
@@ -70,8 +67,21 @@ final class Auth {
         $stmt->execute([':id' => $identifier]);
         $user = $stmt->fetch();
 
+        // Throttle per account (not per IP alone) plus a higher global IP cap.
+        // A few typos by one user must not lock every account behind the same
+        // NAT or reverse proxy.
+        $subject = $user ? (string)$user['username'] : $identifier;
+
+        if (Security::tooManyAttempts($ip, $subject)) {
+            // Do not record blocked requests here: the failures that caused the
+            // block are already in login_attempts, and writing a row for every
+            // blocked retry would let an attacker bloat the database.
+            return 'locked';
+        }
+
         if ($user && password_verify($password, $user['password_hash'])) {
-            Security::clearAttempts($ip);
+            // Only this account's failed attempts are resolved; history stays.
+            Security::clearAttempts($ip, $subject);
 
             // Opportunistically upgrade legacy hashes (cost, algorithm).
             if (password_needs_rehash((string)$user['password_hash'], PASSWORD_DEFAULT)) {
@@ -101,9 +111,11 @@ final class Auth {
             return 'ok';
         }
 
-        Security::recordFailedAttempt($ip);
+        Security::recordFailedAttempt($ip, $subject, (string)($_SERVER['HTTP_USER_AGENT'] ?? ''));
         if (class_exists(Audit::class)) {
-            Audit::log('auth.login.failed', substr($identifier, 0, 120));
+            Audit::log('auth.login.failed', substr($identifier, 0, 120), [
+                'user_agent' => substr((string)($_SERVER['HTTP_USER_AGENT'] ?? ''), 0, 255),
+            ]);
         }
         return 'fail';
     }

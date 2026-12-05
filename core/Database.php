@@ -283,9 +283,14 @@ final class Database {
             CREATE TABLE IF NOT EXISTS login_attempts (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 ip_address TEXT NOT NULL,
+                username TEXT,
+                user_agent TEXT,
+                outcome TEXT NOT NULL DEFAULT 'failed',
+                resolved_at DATETIME,
                 attempted_at DATETIME DEFAULT CURRENT_TIMESTAMP
             );
             CREATE INDEX IF NOT EXISTS idx_login_attempts_ip_time ON login_attempts(ip_address, attempted_at);
+            CREATE INDEX IF NOT EXISTS idx_login_attempts_ip_user_time ON login_attempts(ip_address, username, attempted_at);
 
             CREATE TABLE IF NOT EXISTS rate_limits (
                 bucket TEXT PRIMARY KEY,
@@ -338,7 +343,9 @@ final class Database {
             'security_brute_force_enabled' => '1',
             'security_headers_enabled' => '1',
             'security_brute_force_max' => '5',
+            'security_brute_force_ip_max' => '30',
             'security_brute_force_window' => '15',
+            'security_brute_force_exceptions' => '',
             'security_2fa_enabled' => '0',
             'security_csp_enabled' => '1',
             'session_idle_timeout' => '180',
@@ -434,6 +441,10 @@ final class Database {
                 CREATE TABLE IF NOT EXISTS login_attempts (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
                     ip_address TEXT NOT NULL,
+                    username TEXT,
+                    user_agent TEXT,
+                    outcome TEXT NOT NULL DEFAULT 'failed',
+                    resolved_at DATETIME,
                     attempted_at DATETIME DEFAULT CURRENT_TIMESTAMP
                 );
                 CREATE INDEX IF NOT EXISTS idx_login_attempts_ip_time ON login_attempts(ip_address, attempted_at);
@@ -578,6 +589,10 @@ final class Database {
         self::ensureColumn($db, 'users', 'password_changed_at', 'DATETIME');
         self::ensureColumn($db, 'users', 'totp_secret', 'TEXT');
         self::ensureColumn($db, 'users', 'totp_enabled', 'INTEGER NOT NULL DEFAULT 0');
+        self::ensureColumn($db, 'login_attempts', 'username', 'TEXT');
+        self::ensureColumn($db, 'login_attempts', 'user_agent', 'TEXT');
+        self::ensureColumn($db, 'login_attempts', 'outcome', "TEXT NOT NULL DEFAULT 'failed'");
+        self::ensureColumn($db, 'login_attempts', 'resolved_at', 'DATETIME');
         self::ensureColumn($db, 'pages', 'published_at', 'DATETIME');
         self::ensureColumn($db, 'pages', 'deleted_at', 'DATETIME');
         self::ensureColumn($db, 'media', 'webp_path', 'TEXT');
@@ -598,6 +613,7 @@ final class Database {
             $db->exec("CREATE INDEX IF NOT EXISTS idx_pages_deleted ON pages(deleted_at)");
             $db->exec("CREATE INDEX IF NOT EXISTS idx_pages_type_parent_sort ON pages(type, parent_id, sort_order)");
             $db->exec("CREATE INDEX IF NOT EXISTS idx_categories_parent ON categories(parent_id)");
+            $db->exec("CREATE INDEX IF NOT EXISTS idx_login_attempts_ip_user_time ON login_attempts(ip_address, username, attempted_at)");
         } catch (PDOException $e) {
             // Optional — ignore.
         }
@@ -621,7 +637,9 @@ final class Database {
                 'security_brute_force_enabled' => '1',
                 'security_headers_enabled' => '1',
                 'security_brute_force_max' => '5',
+                'security_brute_force_ip_max' => '30',
                 'security_brute_force_window' => '15',
+                'security_brute_force_exceptions' => '',
                 'security_2fa_enabled' => '0',
                 'security_csp_enabled' => '1',
                 'session_idle_timeout' => '180',

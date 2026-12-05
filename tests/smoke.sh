@@ -71,5 +71,6 @@ expect_status "/admin/upload.php" 401
 
 php "$ROOT/tests/category-tree.php"
 php "$ROOT/tests/slug.php"
+MODO_SMOKE=1 php "$TMP/tests/login-throttle.php"
 
 echo "Smoke test passed."

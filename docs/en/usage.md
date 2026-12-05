@@ -214,7 +214,7 @@ down. Keep a backup before large changes.
 | General | Site title, description, canonical URL, homepage, theme, languages, branding, header menu, customizer defaults. |
 | Content | Editor toolbar, grid framework, revisions, autosave. |
 | SEO & Social | Title format, hreflang, Open Graph defaults, custom head/footer scripts. |
-| Security | Brute-force limits, security headers/CSP, 2FA, session timeout, API token lifetime, trusted hosts. |
+| Security | Brute-force limits per account and per IP, security headers/CSP, 2FA, session timeout, API token lifetime, trusted hosts/proxies, link to the sign-in log and IP exceptions. |
 | Performance | Full-page cache and TTL, retention for statistics/audit logs, media/WebP/thumbnail settings. |
 | Email | `mail()` or SMTP, sender details, test message. |
 | Statistics | Counting mode, chart type/colour/period, reset. |
@@ -277,8 +277,13 @@ error codes.
   Migration**.
 - **2FA lost** — an administrator can disable it for the account in the
   database (`totp_enabled = 0`, `totp_secret = NULL`) or restore a backup.
-- **Locked out** — wait for the brute-force window or clear the
-  `login_attempts` table.
+- **Locked out** — open **Settings → Security → Open security log** (or the
+  **Security** item in the sidebar). The page lists active blocks with the IP,
+  account, number of attempts and User-Agent. Use **Unblock account** to clear
+  one account/IP pair, **Unblock IP** to clear the whole address, or **Trust IP**
+  to add an exception. You can also wait for the brute-force window to expire.
+  Failed attempts are kept for the configured retention period; unblocking
+  resolves them without deleting the history.
 - **Theme error** — switch to another theme in the database
   (`active_theme` setting) or restore the theme folder from a backup.
 

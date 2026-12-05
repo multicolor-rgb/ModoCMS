@@ -135,6 +135,10 @@ unset($_SESSION['admin_theme_reset']);
                     <svg class="nav-icon" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
                     <span class="nav-text"><?= _e('Users') ?></span>
                 </a>
+                <a href="security.php" class="nav-link <?= $currentPage === 'security.php' ? 'active' : '' ?>">
+                    <svg class="nav-icon" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3l7 3v5c0 4.6-3 8.7-7 10-4-1.3-7-5.4-7-10V6l7-3zm-2.5 9l1.8 1.8 3.2-3.6"/></svg>
+                    <span class="nav-text"><?= _e('Security') ?></span>
+                </a>
                 <a href="languages.php" class="nav-link <?= $currentPage === 'languages.php' ? 'active' : '' ?>">
                     <svg class="nav-icon" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 5h12M9 3v2m1.048 9.5A18.022 18.022 0 016.412 9m6.088 9h7M11 21l5-10 5 10M12.751 5C11.783 10.77 8.07 15.61 3 18.129"/></svg>
                     <span class="nav-text"><?= _e('Languages') ?></span>

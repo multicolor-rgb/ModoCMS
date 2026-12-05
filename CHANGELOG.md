@@ -4,6 +4,20 @@ Wszystkie istotne zmiany w projekcie Modo CMS. Format oparty na
 [Keep a Changelog](https://keepachangelog.com/pl/1.1.0/), wersjonowanie zgodne
 z [Semantic Versioning](https://semver.org/lang/pl/).
 
+## [Unreleased]
+
+### Dodane
+
+- **Dziennik bezpieczeństwa i wyjątki IP** — nowa strona Bezpieczeństwo: podgląd nieudanych logowań (IP, konto, User-Agent, status), aktywne blokady oraz przyciski odblokowania konta/IP i dodawania zaufanych adresów (IP, prefiks, CIDR).
+- **Globalny limit prób na IP** — nowe ustawienie `security_brute_force_ip_max` (domyślnie 30) obok limitu na konto.
+- **Realne IP za reverse proxy** — opcja `trusted_proxies` w `modoconfig.php`; `X-Forwarded-For` jest używane tylko od zaufanych proxy.
+
+### Poprawione
+
+- **Blokada brute-force nie dotyczy już wszystkich kont z jednego IP** — limit jest liczony per konto + IP, więc pomyłki jednego użytkownika nie blokują innych osób za NAT/proxy.
+- **Historia nieudanych logowań nie jest usuwana przy odblokowaniu** — wpisy są oznaczane jako rozwiązane (`resolved_at`), a licznik uwzględnia tylko aktywne próby.
+- **Udane logowanie czyści tylko własne próby** — nie resetuje już licznika całego adresu IP.
+
 ## [3.7.0] — 2026-11-09
 
 ### Dodane
