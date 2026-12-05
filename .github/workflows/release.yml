@@ -1,4 +1,4 @@
-# Release notes for Modo CMS 3.7.0.
+# Release notes for Modo CMS 3.8.0.
 # Builds a clean Modo CMS distribution and publishes it as a GitHub Release.
 # The archive comes from `git archive`, so .gitattributes export-ignore rules
 # keep CI/site/tooling out of the package. Trigger by pushing a tag (v*.*.*).
@@ -53,15 +53,15 @@ jobs:
           body: |
             **Modo CMS** — a lightweight, fast and modular CMS built on PHP 8 and SQLite3.
 
-            ### What's new in 3.7.0
-            - **Field ordering:** drag or arrow controls for page type fields and custom field settings, persisted in the database.
-            - **Polish slug transliteration:** ą, ć, ę, ł, ń, ó, ś, ź and ż become readable ASCII slugs, together with other common Latin diacritics.
-            - **Consistent slugs:** the shared slugifier is used by pages, page types, categories, menus, tags, snippets, the API and plugins.
+            ### What's new in 3.8.0
+            - **Security log and IP exceptions:** the new Security page shows failed sign-ins, active blocks and actions to unblock an account/IP or trust an address (IP, prefix or CIDR).
+            - **Smarter brute-force protection:** limits are scoped per account + IP, a global per-IP limit is available, and `X-Forwarded-For` is honoured only from configured trusted proxies.
+            - **Responsive dashboard:** metrics use a 2×2 grid on phones, tables keep the essential status/action columns without stretching the page, and 14/30-day charts stay readable.
 
-            ### Najważniejsze zmiany w 3.7.0
-            - **Kolejność pól:** przeciąganie lub strzałki dla pól typów stron i ustawień pól niestandardowych, zapisywane w bazie.
-            - **Polskie slugi:** ą, ć, ę, ł, ń, ó, ś, ź i ż zamieniają się na czytelne znaki ASCII, podobnie jak inne znaki łacińskie.
-            - **Spójne slugi:** wspólny mechanizm działa dla stron, typów stron, kategorii, menu, tagów, snippetów, API i pluginów.
+            ### Najważniejsze zmiany w 3.8.0
+            - **Dziennik bezpieczeństwa i wyjątki IP:** nowa strona Bezpieczeństwo pokazuje nieudane logowania, aktywne blokady oraz akcje odblokowania konta/IP i zaufania adresu (IP, prefiks lub CIDR).
+            - **Skuteczniejsza ochrona brute-force:** limity są liczone per konto + IP, dostępny jest globalny limit na IP, a `X-Forwarded-For` jest używane tylko od skonfigurowanych zaufanych proxy.
+            - **Responsywny kokpit:** metryki układają się 2×2 na telefonach, tabele zachowują najważniejsze kolumny statusu i akcji bez rozpychania strony, a wykresy 14/30-dniowe pozostają czytelne.
 
             Pełna lista zmian: [CHANGELOG.md](CHANGELOG.md).
 
