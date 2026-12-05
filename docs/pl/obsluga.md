@@ -39,6 +39,12 @@ Dashboard pokazuje:
 Szybki szkic tworzy nieopublikowany wpis blogowy. Edytujesz go później w
 **Treść**.
 
+Kokpit dopasowuje się do szerokości ekranu. Na telefonach metryki tworzą
+siatkę 2×2, a tabele zachowują tytuł, status i akcję, przewijając się w poziomie
+tylko wtedy, gdy to konieczne. Wykresy 14- i 30-dniowe ukrywają etykiety
+wartości, aby nie nachodziły na siebie; dokładne liczby pozostają w podpowiedziach
+po najechaniu na słupek lub punkt.
+
 ---
 
 ## 3. Treść

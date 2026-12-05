@@ -388,20 +388,19 @@ body {
     width: 100%;
 }
 
+.dashboard-layout > * {
+    min-width: 0;
+}
+
 @media (max-width: 1100px) {
     .dashboard-layout {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
     }
 }
 
 @media (max-width: 640px) {
     .dashboard-layout {
         gap: 16px;
-    }
-    .dashboard-chart {
-        gap: 6px !important;
-        height: 90px !important;
-        padding-top: 10px !important;
     }
 }
 
@@ -539,7 +538,7 @@ body {
     font-size: 10px;
     color: var(--text-muted);
     white-space: nowrap;
-    overflow: hidden;
+    overflow: visible;
 }
 
 .analytics-empty {
@@ -1151,7 +1150,6 @@ html.ui-modal-open { overflow: hidden; }
 }
 
 @media (max-width: 520px) {
-    .metrics-grid { grid-template-columns: 1fr; }
     .content-area [style*="minmax(220px, 1fr)"] { grid-template-columns: 1fr !important; }
     .settings-panel { grid-template-columns: 1fr !important; }
     #topbar { padding: 0 12px; }
@@ -1889,4 +1887,146 @@ tr.is-order-dragging {
 
 .is-field-dragging {
     opacity: .5;
+}
+
+/* ==========================================================================
+   Dashboard responsive polish
+   ========================================================================== */
+.dashboard-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    margin-bottom: 14px;
+}
+
+.dashboard-health-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px 16px;
+    margin-bottom: 12px;
+}
+
+.dashboard-health-score {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px 12px;
+}
+
+.dashboard-env-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 0;
+    margin: 0;
+    font-size: 13px;
+    color: var(--text-muted);
+}
+
+.dashboard-env-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 4px 16px;
+}
+
+.dashboard-env-row strong {
+    color: var(--text-main);
+    text-align: right;
+    overflow-wrap: anywhere;
+}
+
+.dashboard-top-pages td:first-child {
+    overflow-wrap: anywhere;
+    word-break: break-word;
+}
+
+.analytics-chart--very-dense .analytics-bar-value,
+.analytics-chart--very-dense .analytics-point-value {
+    display: none;
+}
+
+@media (max-width: 900px) {
+    table.pro-table.dashboard-recent-table,
+    table.pro-table.dashboard-top-pages {
+        min-width: 0;
+    }
+}
+
+/* In the narrow two-column range the recent-content table is too tight for
+   every column, so keep the essentials and avoid pushing "Action" off-screen. */
+@media (min-width: 1101px) and (max-width: 1240px) {
+    .dashboard-recent-table .col-type,
+    .dashboard-recent-table .col-updated {
+        display: none;
+    }
+}
+
+@media (max-width: 640px) {
+    .metrics-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+    }
+
+    .dashboard-layout .card {
+        padding: 18px;
+    }
+
+    table.pro-table.dashboard-recent-table th,
+    table.pro-table.dashboard-recent-table td {
+        padding: 8px 6px;
+    }
+
+    .dashboard-recent-table .col-type,
+    .dashboard-recent-table .col-updated {
+        display: none;
+    }
+
+    .dashboard-recent-table .col-action .btn {
+        padding: 6px 10px;
+        font-size: 12px;
+    }
+
+    table.pro-table.dashboard-top-pages th,
+    table.pro-table.dashboard-top-pages td {
+        padding-left: 6px;
+        padding-right: 6px;
+    }
+
+    .analytics-chart--dense .analytics-bar-value,
+    .analytics-chart--dense .analytics-point-value {
+        display: none;
+    }
+
+    .analytics-axis-label {
+        font-size: 9px;
+    }
+}
+
+@media (max-width: 480px) {
+    table.pro-table.dashboard-top-pages th {
+        font-size: 10px;
+    }
+}
+
+@media (max-width: 420px) {
+    .dashboard-layout .card {
+        padding: 16px;
+    }
+}
+
+@media (max-width: 360px) {
+    .metrics-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .dashboard-recent-table .col-status {
+        display: none;
+    }
 }

@@ -40,6 +40,12 @@ The dashboard shows:
 
 Quick Draft creates an unpublished blog draft. Edit it later in **Content**.
 
+The dashboard adapts to the screen width. On phones the metrics form a 2×2
+grid, while tables keep the title, status and action columns and scroll
+horizontally only when necessary. Charts covering 14 or 30 days hide value
+labels so they do not overlap; exact numbers remain available in the tooltips
+shown when hovering a bar or point.
+
 ---
 
 ## 3. Content

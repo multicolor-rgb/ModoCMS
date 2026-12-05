@@ -17,6 +17,7 @@ All notable changes to Modo CMS. Format based on
 - **Brute-force protection no longer locks every account behind one IP** — the limit is scoped per account + IP, so one user's typos do not block other people behind NAT/proxies.
 - **Failed sign-in history survives unblocking** — entries are marked as resolved (`resolved_at`) and only active attempts count towards the limit.
 - **A successful sign-in clears only its own attempts** — it no longer resets the counter for the whole IP address.
+- **Responsive dashboard** — the layout no longer stretches the page on phones and tablets; metrics use a 2×2 grid, tables keep the essential title/status/action columns, and 14/30-day charts no longer overlap value and date labels.
 
 ## [3.7.0] — 2026-11-09
 

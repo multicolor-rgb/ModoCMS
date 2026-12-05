@@ -124,14 +124,14 @@ $healthIssues = SiteHealth::issues($healthRows);
 $healthOk = count($healthRows) - count($healthIssues);
 ?>
 <div class="card" style="padding: 18px 20px; margin-bottom: 22px; border-left: 4px solid <?= $healthScore >= 80 ? 'var(--success, #10b981)' : ($healthScore >= 50 ? 'var(--warning, #f59e0b)' : 'var(--danger, #ef4444)') ?>;">
-    <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; margin-bottom: 12px;">
+    <div class="dashboard-health-head">
         <div>
             <h2 style="font-size: 15px; font-weight: 700; margin: 0 0 4px; color: var(--text-main);"><?= _e('Site Health') ?></h2>
             <p style="font-size: 12px; color: var(--text-muted); margin: 0;">
                 <?= sprintf(__('%d of %d checks are healthy.'), $healthOk, count($healthRows)) ?>
             </p>
         </div>
-        <div style="display: flex; align-items: center; gap: 12px;">
+        <div class="dashboard-health-score">
             <strong style="font-size: 24px; color: <?= $healthScore >= 80 ? 'var(--success, #10b981)' : ($healthScore >= 50 ? 'var(--warning, #f59e0b)' : 'var(--danger, #ef4444)') ?>;"><?= (int)$healthScore ?>%</strong>
             <a href="settings.php?tab=system" class="btn btn-secondary" style="font-size: 12px;"><?= _e('System status') ?></a>
         </div>
@@ -212,7 +212,7 @@ $healthOk = count($healthRows) - count($healthIssues);
             <div style="margin-top: 16px;">
                 <span style="font-size: 12px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em;"><?= _e('Top Visited Pages') ?></span>
                 <div class="table-responsive">
-                <table class="pro-table" style="margin-top: 8px;">
+                <table class="pro-table dashboard-top-pages" style="margin-top: 8px;">
                     <thead>
                         <tr>
                             <th><?= _e('Page') ?></th>
@@ -248,20 +248,20 @@ $healthOk = count($healthRows) - count($healthIssues);
 
         <!-- Recent Content Card -->
         <div class="card">
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 14px;">
+            <div class="dashboard-card-head">
                 <h2 style="font-size: 15px; font-weight: 700; color: var(--text-main); margin: 0;"><?= _e('Recently Updated') ?></h2>
                 <a href="pages.php" style="font-size: 12px; color: var(--primary); text-decoration: none; font-weight: 600;"><?= _e('View All') ?> &rarr;</a>
             </div>
 
             <div class="table-container" style="border: none; box-shadow: none;">
-                <table class="pro-table">
+                <table class="pro-table dashboard-recent-table">
                     <thead>
                         <tr>
                             <th><?= _e('Title') ?></th>
-                            <th><?= _e('Type') ?></th>
-                            <th><?= _e('Status') ?></th>
-                            <th><?= _e('Updated') ?></th>
-                            <th style="text-align: right;"><?= _e('Action') ?></th>
+                            <th class="col-type"><?= _e('Type') ?></th>
+                            <th class="col-status"><?= _e('Status') ?></th>
+                            <th class="col-updated"><?= _e('Updated') ?></th>
+                            <th class="col-action" style="text-align: right;"><?= _e('Action') ?></th>
                         </tr>
                     </thead>
                     <tbody>
@@ -271,18 +271,18 @@ $healthOk = count($healthRows) - count($healthIssues);
                                     <strong><a href="page-edit.php?id=<?= $rc['id'] ?>" style="color: var(--text-main); text-decoration: none;"><?= Security::sanitize($rc['title']) ?></a></strong>
                                     <div style="font-size: 11px; color: var(--text-muted); font-family: monospace;">/<?= Security::sanitize($rc['slug']) ?></div>
                                 </td>
-                                <td>
+                                <td class="col-type">
                                     <span class="badge" style="background: var(--bg-surface, #1e293b); color: var(--text-muted); font-size: 11px; border: 1px solid var(--border-subtle);">
                                         <?= $rc['type'] === 'post' ? _e('Post') : _e('Page') ?>
                                     </span>
                                 </td>
-                                <td>
+                                <td class="col-status">
                                     <span class="badge <?= $rc['status'] === 'published' ? 'badge-success' : 'badge-warning' ?>" style="font-size: 11px;">
                                         <?= $rc['status'] === 'published' ? _e('Published') : _e('Draft') ?>
                                     </span>
                                 </td>
-                                <td style="font-size: 12px; color: var(--text-muted);"><?= date('d.m H:i', strtotime($rc['updated_at'])) ?></td>
-                                <td style="text-align: right;">
+                                <td class="col-updated" style="font-size: 12px; color: var(--text-muted);"><?= date('d.m H:i', strtotime($rc['updated_at'])) ?></td>
+                                <td class="col-action" style="text-align: right;">
                                     <a href="page-edit.php?id=<?= $rc['id'] ?>" class="btn btn-secondary" style="padding: 3px 8px; font-size: 11px;"><?= _e('Edit') ?></a>
                                 </td>
                             </tr>
@@ -321,18 +321,18 @@ $healthOk = count($healthRows) - count($healthIssues);
         <!-- System & Environment Information Widget -->
         <div class="card">
             <h3 style="font-size: 14px; font-weight: 700; margin-bottom: 12px; color: var(--text-main);"><?= _e('Environment') ?></h3>
-            <ul style="list-style: none; font-size: 13px; display: flex; flex-direction: column; gap: 8px; color: var(--text-muted); padding: 0; margin: 0;">
-                <li style="display: flex; justify-content: space-between;">
-                    <span><?= _e('PHP Version') ?>:</span> <strong style="color: var(--text-main);"><?= PHP_VERSION ?></strong>
+            <ul class="dashboard-env-list">
+                <li class="dashboard-env-row">
+                    <span><?= _e('PHP Version') ?>:</span> <strong><?= PHP_VERSION ?></strong>
                 </li>
-                <li style="display: flex; justify-content: space-between;">
-                    <span><?= _e('Database Engine') ?>:</span> <strong style="color: var(--text-main);">SQLite 3 (WAL)</strong>
+                <li class="dashboard-env-row">
+                    <span><?= _e('Database Engine') ?>:</span> <strong>SQLite 3 (WAL)</strong>
                 </li>
-                <li style="display: flex; justify-content: space-between;">
-                    <span><?= _e('Multilingual Mode') ?>:</span> <strong style="color: var(--text-main);"><?= \Core\Router::getOption('multilingual_frontend') === '1' ? _e('Enabled') : _e('Single') ?></strong>
+                <li class="dashboard-env-row">
+                    <span><?= _e('Multilingual Mode') ?>:</span> <strong><?= \Core\Router::getOption('multilingual_frontend') === '1' ? _e('Enabled') : _e('Single') ?></strong>
                 </li>
-                <li style="display: flex; justify-content: space-between;">
-                    <span><?= _e('Active Theme') ?>:</span> <strong style="color: var(--text-main);"><?= htmlspecialchars(\Core\Router::getOption('active_theme', 'default'), ENT_QUOTES, 'UTF-8') ?></strong>
+                <li class="dashboard-env-row">
+                    <span><?= _e('Active Theme') ?>:</span> <strong><?= htmlspecialchars(\Core\Router::getOption('active_theme', 'default'), ENT_QUOTES, 'UTF-8') ?></strong>
                 </li>
             </ul>
         </div>

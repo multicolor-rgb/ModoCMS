@@ -17,6 +17,7 @@ z [Semantic Versioning](https://semver.org/lang/pl/).
 - **Blokada brute-force nie dotyczy już wszystkich kont z jednego IP** — limit jest liczony per konto + IP, więc pomyłki jednego użytkownika nie blokują innych osób za NAT/proxy.
 - **Historia nieudanych logowań nie jest usuwana przy odblokowaniu** — wpisy są oznaczane jako rozwiązane (`resolved_at`), a licznik uwzględnia tylko aktywne próby.
 - **Udane logowanie czyści tylko własne próby** — nie resetuje już licznika całego adresu IP.
+- **Responsywność kokpitu** — layout nie rozpycha już strony na telefonach i tabletach; metryki układają się 2×2, tabele zachowują najważniejsze kolumny (tytuł, status, akcję), a wykresy 14/30-dniowe nie nakładają już etykiet wartości i dat.
 
 ## [3.7.0] — 2026-11-09
 

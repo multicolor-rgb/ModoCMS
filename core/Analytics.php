@@ -415,8 +415,11 @@ final class Analytics
 
         $axis = '<div class="analytics-axis">';
         $step = max(1, (int)ceil($days / 10));
+        // Anchor the ticks to the most recent day so the last date is always
+        // shown and the final two labels never collide on narrow screens.
+        $labelOffset = ($days - 1) % $step;
         foreach ($series as $index => $row) {
-            $label = ($index % $step === 0 || $index === $days - 1) ? (string)$row['label'] : '';
+            $label = ($index >= $labelOffset && ($index - $labelOffset) % $step === 0) ? (string)$row['label'] : '';
             $axis .= '<span class="analytics-axis-label">' . self::e($label) . '</span>';
         }
         $axis .= '</div>';
@@ -451,7 +454,14 @@ final class Analytics
             $plot = self::renderSvgPlot($series, $visible, $max, $color, $height, $type === 'area', $showValues, $showGrid);
         }
 
-        return '<div class="analytics-chart analytics-chart--' . self::e($type) . '">'
+        $chartClasses = 'analytics-chart analytics-chart--' . self::e($type);
+        if ($days > 14) {
+            $chartClasses .= ' analytics-chart--dense analytics-chart--very-dense';
+        } elseif ($days > 7) {
+            $chartClasses .= ' analytics-chart--dense';
+        }
+
+        return '<div class="' . $chartClasses . '">'
             . $legend
             . $plot
             . $axis
