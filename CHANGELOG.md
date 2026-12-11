@@ -9,7 +9,6 @@ z [Semantic Versioning](https://semver.org/lang/pl/).
 ### Dodane
 
 - **Katalog wtyczek w panelu** — pobieranie, instalacja i aktualizacja wtyczek bezpośrednio z organizacji `ModoCMS-Plugins` na GitHubie. Lista pochodzi z `plugins.json`, a nowe repozytoria `plugin-*` są wykrywane automatycznie. Katalog jest cache'owany na 6 godzin.
-- **Strona projektu: dynamiczna baza pluginów** — strona Pluginy pobiera katalog z `plugins.json`, pokazuje aktualną liczbę wtyczek i renderuje karty z wersją, opisem, tagami oraz linkiem do repozytorium. Strona główna prowadzi do katalogu, a całość działa w PL/EN i ma bezpieczny fallback, gdy katalog jest niedostępny.
 - **Usuwanie wtyczek z systemu** — przycisk Usuń usuwa pliki wtyczki i jej wpis w tabeli `plugins`, po utworzeniu kopii w `data/backups/plugins/`. Ustawienia i tabele wtyczki w bazie pozostają nietknięte.
 - **Bezpieczna instalacja ZIP** — walidacja `plugin.json`, limity rozmiaru i liczby plików, ochrona przed zip-slip i symlinkami, atomowa podmiana katalogu oraz zachowanie stanu aktywacji przy aktualizacji.
 

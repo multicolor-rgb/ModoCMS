@@ -9,7 +9,6 @@ All notable changes to Modo CMS. Format based on
 ### Added
 
 - **Plugin catalog in the admin** — download, install and update plugins directly from the `ModoCMS-Plugins` GitHub organisation. The list comes from `plugins.json`, and new `plugin-*` repositories are discovered automatically. The catalog is cached for 6 hours.
-- **Project site: dynamic plugin library** — the Plugins page fetches the catalog from `plugins.json`, shows the current plugin count and renders cards with version, summary, tags and a repository link. The home page links to the catalog, and everything works in PL/EN with a safe fallback when the catalog is unavailable.
 - **Removing plugins from the system** — the Delete button removes the plugin files and its row in the `plugins` table after creating a backup in `data/backups/plugins/`. Plugin settings and database tables are left untouched.
 - **Safe ZIP installation** — `plugin.json` validation, size/file limits, zip-slip and symlink protection, atomic folder swap and preserved activation state on update.
 
