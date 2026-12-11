@@ -41,6 +41,9 @@ jobs:
       - name: Translation audit
         run: php tools/i18n-audit.php
 
+      - name: Plugin catalog tests
+        run: php tests/plugin-catalog.php
+
   smoke:
     name: Smoke test
     runs-on: ubuntu-latest

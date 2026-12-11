@@ -4,6 +4,18 @@ Wszystkie istotne zmiany w projekcie Modo CMS. Format oparty na
 [Keep a Changelog](https://keepachangelog.com/pl/1.1.0/), wersjonowanie zgodne
 z [Semantic Versioning](https://semver.org/lang/pl/).
 
+## [3.9.0] — 2026-12-11
+
+### Dodane
+
+- **Katalog wtyczek w panelu** — pobieranie, instalacja i aktualizacja wtyczek bezpośrednio z organizacji `ModoCMS-Plugins` na GitHubie. Lista pochodzi z `plugins.json`, a nowe repozytoria `plugin-*` są wykrywane automatycznie. Katalog jest cache'owany na 6 godzin.
+- **Usuwanie wtyczek z systemu** — przycisk Usuń usuwa pliki wtyczki i jej wpis w tabeli `plugins`, po utworzeniu kopii w `data/backups/plugins/`. Ustawienia i tabele wtyczki w bazie pozostają nietknięte.
+- **Bezpieczna instalacja ZIP** — walidacja `plugin.json`, limity rozmiaru i liczby plików, ochrona przed zip-slip i symlinkami, atomowa podmiana katalogu oraz zachowanie stanu aktywacji przy aktualizacji.
+
+### Poprawione
+
+- **Wtyczki jednoplikowe** — `plugins/hello-world.php` był zapisywany jako `hello-world.php`, a loader doklejał jeszcze `.php`. Identyfikator jest teraz normalizowany, a starsze wpisy w bazie nadal działają.
+
 ## [3.8.0] — 2026-12-05
 
 ### Dodane

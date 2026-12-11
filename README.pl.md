@@ -475,7 +475,7 @@ Modo CMS obsługuje **dwa sposoby** rozbudowy systemu:
 1. **Natywne pluginy Modo** — oparte na klasie `Core\Hooks` (`Hooks::addAction()` / `Hooks::addFilter()`). Ładowane automatycznie z `plugins/`. Zobacz [docs/pl/pluginy.md](docs/pl/pluginy.md).
 2. **Wtyczki w stylu GetSimple** — oparte na warstwie zgodności (`register_plugin()`, `add_action()`, `createSideMenu()`, `i18n_merge()`). Wygodne przy przenoszeniu istniejących wtyczek GetSimple. Zobacz [docs/pl/wtyczki.md](docs/pl/wtyczki.md).
 
-Oba typy aktywuje się w panelu: **Wtyczki** (`/admin/plugins.php`), który przełącza flagę `is_active` w tabeli `plugins`.
+Oba typy aktywuje się w panelu: **Wtyczki** (`/admin/plugins.php`), który przełącza flagę `is_active` w tabeli `plugins`. W tym samym panelu działa **Katalog wtyczek** — pobieranie, instalacja, aktualizacja i usuwanie wtyczek z organizacji [ModoCMS-Plugins](https://github.com/ModoCMS-Plugins) na GitHubie.
 
 Minimalny przykład natywnego pluginu (`plugins/hello-world.php`):
 

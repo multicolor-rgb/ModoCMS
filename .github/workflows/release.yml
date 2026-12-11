@@ -1,4 +1,4 @@
-# Release notes for Modo CMS 3.8.0.
+# Release notes for Modo CMS 3.9.0.
 # Builds a clean Modo CMS distribution and publishes it as a GitHub Release.
 # The archive comes from `git archive`, so .gitattributes export-ignore rules
 # keep CI/site/tooling out of the package. Trigger by pushing a tag (v*.*.*).
@@ -53,15 +53,17 @@ jobs:
           body: |
             **Modo CMS** — a lightweight, fast and modular CMS built on PHP 8 and SQLite3.
 
-            ### What's new in 3.8.0
-            - **Security log and IP exceptions:** the new Security page shows failed sign-ins, active blocks and actions to unblock an account/IP or trust an address (IP, prefix or CIDR).
-            - **Smarter brute-force protection:** limits are scoped per account + IP, a global per-IP limit is available, and `X-Forwarded-For` is honoured only from configured trusted proxies.
-            - **Responsive dashboard:** metrics use a 2×2 grid on phones, tables keep the essential status/action columns without stretching the page, and 14/30-day charts stay readable.
+            ### What's new in 3.9.0
+            - **Plugin catalog in the admin:** browse, download, install and update plugins directly from the ModoCMS-Plugins GitHub organisation. The list comes from `plugins.json`, new `plugin-*` repositories are discovered automatically, and the catalog is cached for 6 hours.
+            - **Remove plugins from the system:** the Delete button removes the plugin files and its row in the `plugins` table after creating a backup in `data/backups/plugins/`. Plugin settings and database tables are left untouched; bundled plugins show a warning that a CMS update restores them.
+            - **Safe ZIP installation:** `plugin.json` validation, archive size/file limits, zip-slip and symlink protection, atomic folder swap and preserved activation state on update.
+            - **Single-file plugin fix:** `plugins/hello-world.php` now loads correctly and legacy database entries keep working.
 
-            ### Najważniejsze zmiany w 3.8.0
-            - **Dziennik bezpieczeństwa i wyjątki IP:** nowa strona Bezpieczeństwo pokazuje nieudane logowania, aktywne blokady oraz akcje odblokowania konta/IP i zaufania adresu (IP, prefiks lub CIDR).
-            - **Skuteczniejsza ochrona brute-force:** limity są liczone per konto + IP, dostępny jest globalny limit na IP, a `X-Forwarded-For` jest używane tylko od skonfigurowanych zaufanych proxy.
-            - **Responsywny kokpit:** metryki układają się 2×2 na telefonach, tabele zachowują najważniejsze kolumny statusu i akcji bez rozpychania strony, a wykresy 14/30-dniowe pozostają czytelne.
+            ### Najważniejsze zmiany w 3.9.0
+            - **Katalog wtyczek w panelu:** przeglądanie, pobieranie, instalacja i aktualizacja wtyczek bezpośrednio z organizacji ModoCMS-Plugins na GitHubie. Lista pochodzi z `plugins.json`, nowe repozytoria `plugin-*` są wykrywane automatycznie, a katalog jest cache'owany na 6 godzin.
+            - **Usuwanie wtyczek z systemu:** przycisk Usuń usuwa pliki wtyczki i jej wpis w tabeli `plugins` po utworzeniu kopii w `data/backups/plugins/`. Ustawienia i tabele wtyczki w bazie pozostają nietknięte; przy wtyczkach pakietowych pojawia się ostrzeżenie, że wrócą po aktualizacji CMS-a.
+            - **Bezpieczna instalacja ZIP:** walidacja `plugin.json`, limity rozmiaru i liczby plików, ochrona przed zip-slip i symlinkami, atomowa podmiana katalogu oraz zachowanie stanu aktywacji przy aktualizacji.
+            - **Poprawka wtyczek jednoplikowych:** `plugins/hello-world.php` ładuje się teraz poprawnie, a starsze wpisy w bazie nadal działają.
 
             Pełna lista zmian: [CHANGELOG.md](CHANGELOG.md).
 

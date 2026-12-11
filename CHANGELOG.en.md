@@ -4,6 +4,18 @@ All notable changes to Modo CMS. Format based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning follows
 [Semantic Versioning](https://semver.org/).
 
+## [3.9.0] — 2026-12-11
+
+### Added
+
+- **Plugin catalog in the admin** — download, install and update plugins directly from the `ModoCMS-Plugins` GitHub organisation. The list comes from `plugins.json`, and new `plugin-*` repositories are discovered automatically. The catalog is cached for 6 hours.
+- **Removing plugins from the system** — the Delete button removes the plugin files and its row in the `plugins` table after creating a backup in `data/backups/plugins/`. Plugin settings and database tables are left untouched.
+- **Safe ZIP installation** — `plugin.json` validation, size/file limits, zip-slip and symlink protection, atomic folder swap and preserved activation state on update.
+
+### Fixed
+
+- **Single-file plugins** — `plugins/hello-world.php` was stored as `hello-world.php` while the loader appended another `.php`. The identifier is now normalised and legacy database rows keep working.
+
 ## [3.8.0] — 2026-12-05
 
 ### Added

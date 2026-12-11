@@ -55,6 +55,51 @@ plugins/
 
 Lista aktywnych to po prostu flaga w bazie; sam kod jest ładowany przy każdym żądaniu przez `PluginLoader::loadActivePlugins()`, który następnie wywołuje akcję `plugins_loaded`.
 
+### Instalacja z katalogu ModoCMS-Plugins
+
+Panel **Wtyczki → Katalog wtyczek** pobiera listę z repozytorium
+[`ModoCMS-Plugins/plugins`](https://github.com/ModoCMS-Plugins/plugins)
+(`plugins.json`) i automatycznie wykrywa nowe repozytoria `plugin-*` w organizacji.
+Instalacja nie wymaga ręcznego kopiowania plików:
+
+1. Otwórz **Wtyczki → Katalog wtyczek**.
+2. Kliknij **Pobierz i zainstaluj** (lub **Aktualizuj**) przy wybranej wtyczce.
+3. CMS pobiera archiwum ZIP z GitHuba, sprawdza `plugin.json`, tworzy kopię
+   poprzedniej wersji w `data/backups/plugins/` i rozpakowuje wtyczkę do
+   `plugins/<id>/`.
+4. Nowa wtyczka jest **nieaktywna** — włącz ją na liście **Zainstalowane**.
+
+Katalog jest cache'owany w `data/cache/plugins-catalog.json` (6 godzin).
+Przycisk **Odśwież katalog** wymusza ponowne pobranie listy z GitHuba.
+
+Wtyczka przeznaczona do katalogu powinna zawierać w katalogu głównym plik
+`plugin.json`:
+
+```json
+{
+  "id": "my-plugin",
+  "name": "My Plugin",
+  "version": "1.0.0",
+  "entry": "my-plugin.php",
+  "description": "Krótki opis po polsku.",
+  "description_en": "Short English description.",
+  "requires": { "php": ">=8.0", "modo": ">=3.0" }
+}
+```
+
+Nazwa folderu, pole `id`, plik `entry` i nazwa repozytorium `plugin-<id>` powinny
+być spójne. Plik wejściowy musi być jednym z: `<id>.php`, `plugin.php`,
+`index.php`.
+
+### Usuwanie wtyczki
+
+Przycisk **Usuń** w liście zainstalowanych wtyczek usuwa pliki wtyczki oraz jej
+wpis w tabeli `plugins`. Przed usunięciem tworzona jest kopia w
+`data/backups/plugins/`. Ustawienia w tabeli `settings` i tabele utworzone przez
+wtyczkę **pozostają w bazie** — dzięki temu przypadkowe usunięcie nie niszczy
+danych. Wtyczki dołączone do CMS-a (Modo Form, Modo Gallery, Modo Carousel,
+Cookie Consent) można usunąć, ale wrócą one po aktualizacji CMS-a.
+
 ---
 
 <a id="4-system-hookow-corehooks"></a>

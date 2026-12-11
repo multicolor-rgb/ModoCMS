@@ -480,7 +480,7 @@ Modo CMS supports **two ways** of extending the system:
 1. **Native Modo plugins** — based on the `Core\Hooks` class (`Hooks::addAction()` / `Hooks::addFilter()`). Loaded automatically from `plugins/`. See [docs/en/plugins.md](docs/en/plugins.md).
 2. **GetSimple-style plugins** — based on the compatibility layer (`register_plugin()`, `add_action()`, `createSideMenu()`, `i18n_merge()`). Convenient when porting existing GetSimple plugins. See [docs/en/getsimple-plugins.md](docs/en/getsimple-plugins.md).
 
-Both types are activated in the panel: **Plugins** (`/admin/plugins.php`), which toggles the `is_active` flag in the `plugins` table.
+Both types are activated in the panel: **Plugins** (`/admin/plugins.php`), which toggles the `is_active` flag in the `plugins` table. The same screen contains the **Plugin catalog** — download, install, update and remove plugins from the [ModoCMS-Plugins](https://github.com/ModoCMS-Plugins) organisation on GitHub.
 
 A minimal example of a native plugin (`plugins/hello-world.php`):
 

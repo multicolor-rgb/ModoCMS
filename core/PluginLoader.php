@@ -29,24 +29,35 @@ class PluginLoader {
         }
 
         // Include each enabled plugin entry file
-        foreach ($activePlugins as $folderName) {
-            $folderName = basename(trim((string)$folderName));
-            if ($folderName === '') {
+        foreach ($activePlugins as $identifier) {
+            $identifier = basename(trim((string)$identifier));
+            if ($identifier === '') {
                 continue;
             }
 
-            $dir = $pluginsDir . $folderName;
+            // Older rows may store a single-file plugin with its ".php"
+            // extension (e.g. "hello-world.php"). The identifier itself never
+            // includes the extension.
+            $pluginId = preg_replace('/\.php$/i', '', $identifier) ?: $identifier;
 
             // 1. Check for standalone single-file plugin (e.g., plugins/myPlugin.php)
-            if (is_file($dir . '.php')) {
-                require_once $dir . '.php';
+            if (is_file($pluginsDir . $identifier)) {
+                require_once $pluginsDir . $identifier;
+                continue;
+            }
+            if (is_file($pluginsDir . $pluginId . '.php')) {
+                require_once $pluginsDir . $pluginId . '.php';
                 continue;
             }
 
             // 2. Check for folder-based plugin entry points
+            $dir = is_dir($pluginsDir . $pluginId)
+                ? $pluginsDir . $pluginId
+                : $pluginsDir . $identifier;
+
             if (is_dir($dir)) {
                 $candidates = [
-                    $dir . '/' . $folderName . '.php',
+                    $dir . '/' . $pluginId . '.php',
                     $dir . '/plugin.php',
                     $dir . '/index.php'
                 ];
