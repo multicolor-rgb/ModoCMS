@@ -4,6 +4,12 @@ All notable changes to Modo CMS. Format based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning follows
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- **Growing plugin library on the project site** — the Plugins page fetches the catalog from `plugins.json` and renders plugin cards dynamically, with a live count, versions, tags and repository links. The home page shows the current plugin count and links to the catalog. Everything works in PL/EN, with safe data rendering and an error message when the catalog is unavailable.
+
 ## [3.7.0] — 2026-11-09
 
 ### Added

@@ -4,6 +4,12 @@ Wszystkie istotne zmiany w projekcie Modo CMS. Format oparty na
 [Keep a Changelog](https://keepachangelog.com/pl/1.1.0/), wersjonowanie zgodne
 z [Semantic Versioning](https://semver.org/lang/pl/).
 
+## [Unreleased]
+
+### Dodane
+
+- **Rosnąca baza pluginów na stronie projektu** — strona Pluginy pobiera katalog z `plugins.json` i renderuje karty wtyczek dynamicznie, z licznikiem, wersjami, tagami i linkami do repozytoriów. Strona główna pokazuje aktualną liczbę pluginów i prowadzi do katalogu. Całość działa w PL/EN, z bezpiecznym renderowaniem danych i komunikatem błędu, gdy katalog jest niedostępny.
+
 ## [3.7.0] — 2026-11-09
 
 ### Dodane
