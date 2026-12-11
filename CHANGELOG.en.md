@@ -4,11 +4,33 @@ All notable changes to Modo CMS. Format based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning follows
 [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [3.9.0] — 2026-12-11
 
 ### Added
 
-- **Growing plugin library on the project site** — the Plugins page fetches the catalog from `plugins.json` and renders plugin cards dynamically, with a live count, versions, tags and repository links. The home page shows the current plugin count and links to the catalog. Everything works in PL/EN, with safe data rendering and an error message when the catalog is unavailable.
+- **Plugin catalog in the admin** — download, install and update plugins directly from the `ModoCMS-Plugins` GitHub organisation. The list comes from `plugins.json`, and new `plugin-*` repositories are discovered automatically. The catalog is cached for 6 hours.
+- **Project site: dynamic plugin library** — the Plugins page fetches the catalog from `plugins.json`, shows the current plugin count and renders cards with version, summary, tags and a repository link. The home page links to the catalog, and everything works in PL/EN with a safe fallback when the catalog is unavailable.
+- **Removing plugins from the system** — the Delete button removes the plugin files and its row in the `plugins` table after creating a backup in `data/backups/plugins/`. Plugin settings and database tables are left untouched.
+- **Safe ZIP installation** — `plugin.json` validation, size/file limits, zip-slip and symlink protection, atomic folder swap and preserved activation state on update.
+
+### Fixed
+
+- **Single-file plugins** — `plugins/hello-world.php` was stored as `hello-world.php` while the loader appended another `.php`. The identifier is now normalised and legacy database rows keep working.
+
+## [3.8.0] — 2026-12-05
+
+### Added
+
+- **Security log and IP exceptions** — a new Security page with failed sign-ins (IP, account, User-Agent, status), active blocks, and actions to unblock an account/IP or add trusted addresses (IP, prefix, CIDR).
+- **Global per-IP attempt limit** — new `security_brute_force_ip_max` setting (default 30) alongside the per-account limit.
+- **Real client IP behind a reverse proxy** — `trusted_proxies` option in `modoconfig.php`; `X-Forwarded-For` is honoured only from trusted proxies.
+
+### Fixed
+
+- **Brute-force protection no longer locks every account behind one IP** — the limit is scoped per account + IP, so one user's typos do not block other people behind NAT/proxies.
+- **Failed sign-in history survives unblocking** — entries are marked as resolved (`resolved_at`) and only active attempts count towards the limit.
+- **A successful sign-in clears only its own attempts** — it no longer resets the counter for the whole IP address.
+- **Responsive dashboard** — the layout no longer stretches the page on phones and tablets; metrics use a 2×2 grid, tables keep the essential title/status/action columns, and 14/30-day charts no longer overlap value and date labels.
 
 ## [3.7.0] — 2026-11-09
 

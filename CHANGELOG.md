@@ -4,11 +4,33 @@ Wszystkie istotne zmiany w projekcie Modo CMS. Format oparty na
 [Keep a Changelog](https://keepachangelog.com/pl/1.1.0/), wersjonowanie zgodne
 z [Semantic Versioning](https://semver.org/lang/pl/).
 
-## [Unreleased]
+## [3.9.0] — 2026-12-11
 
 ### Dodane
 
-- **Rosnąca baza pluginów na stronie projektu** — strona Pluginy pobiera katalog z `plugins.json` i renderuje karty wtyczek dynamicznie, z licznikiem, wersjami, tagami i linkami do repozytoriów. Strona główna pokazuje aktualną liczbę pluginów i prowadzi do katalogu. Całość działa w PL/EN, z bezpiecznym renderowaniem danych i komunikatem błędu, gdy katalog jest niedostępny.
+- **Katalog wtyczek w panelu** — pobieranie, instalacja i aktualizacja wtyczek bezpośrednio z organizacji `ModoCMS-Plugins` na GitHubie. Lista pochodzi z `plugins.json`, a nowe repozytoria `plugin-*` są wykrywane automatycznie. Katalog jest cache'owany na 6 godzin.
+- **Strona projektu: dynamiczna baza pluginów** — strona Pluginy pobiera katalog z `plugins.json`, pokazuje aktualną liczbę wtyczek i renderuje karty z wersją, opisem, tagami oraz linkiem do repozytorium. Strona główna prowadzi do katalogu, a całość działa w PL/EN i ma bezpieczny fallback, gdy katalog jest niedostępny.
+- **Usuwanie wtyczek z systemu** — przycisk Usuń usuwa pliki wtyczki i jej wpis w tabeli `plugins`, po utworzeniu kopii w `data/backups/plugins/`. Ustawienia i tabele wtyczki w bazie pozostają nietknięte.
+- **Bezpieczna instalacja ZIP** — walidacja `plugin.json`, limity rozmiaru i liczby plików, ochrona przed zip-slip i symlinkami, atomowa podmiana katalogu oraz zachowanie stanu aktywacji przy aktualizacji.
+
+### Poprawione
+
+- **Wtyczki jednoplikowe** — `plugins/hello-world.php` był zapisywany jako `hello-world.php`, a loader doklejał jeszcze `.php`. Identyfikator jest teraz normalizowany, a starsze wpisy w bazie nadal działają.
+
+## [3.8.0] — 2026-12-05
+
+### Dodane
+
+- **Dziennik bezpieczeństwa i wyjątki IP** — nowa strona Bezpieczeństwo: podgląd nieudanych logowań (IP, konto, User-Agent, status), aktywne blokady oraz przyciski odblokowania konta/IP i dodawania zaufanych adresów (IP, prefiks, CIDR).
+- **Globalny limit prób na IP** — nowe ustawienie `security_brute_force_ip_max` (domyślnie 30) obok limitu na konto.
+- **Realne IP za reverse proxy** — opcja `trusted_proxies` w `modoconfig.php`; `X-Forwarded-For` jest używane tylko od zaufanych proxy.
+
+### Poprawione
+
+- **Blokada brute-force nie dotyczy już wszystkich kont z jednego IP** — limit jest liczony per konto + IP, więc pomyłki jednego użytkownika nie blokują innych osób za NAT/proxy.
+- **Historia nieudanych logowań nie jest usuwana przy odblokowaniu** — wpisy są oznaczane jako rozwiązane (`resolved_at`), a licznik uwzględnia tylko aktywne próby.
+- **Udane logowanie czyści tylko własne próby** — nie resetuje już licznika całego adresu IP.
+- **Responsywność kokpitu** — layout nie rozpycha już strony na telefonach i tabletach; metryki układają się 2×2, tabele zachowują najważniejsze kolumny (tytuł, status, akcję), a wykresy 14/30-dniowe nie nakładają już etykiet wartości i dat.
 
 ## [3.7.0] — 2026-11-09
 

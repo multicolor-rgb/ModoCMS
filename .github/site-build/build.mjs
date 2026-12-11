@@ -514,7 +514,7 @@ function shell({ lang, title, description, active, canonical, body, langSwitch =
   <meta name="twitter:description" content="${escapeHtml(description)}">
   <meta name="twitter:image" content="${SITE_URL}/assets/img/og-image.jpg">
 
-  <link rel="stylesheet" href="/assets/css/style.css">
+  <link rel="stylesheet" href="/assets/css/style.css?v=3.9.0">
   ${scripts}
 </head>
 <body data-page="${active}"${staticLang ? ` data-static-lang="${lang}"` : ''}>
@@ -550,7 +550,7 @@ ${body}
 
   ${footer(lang)}
 
-  <script src="/assets/js/main.js" defer></script>
+  <script src="/assets/js/main.js?v=3.9.0" defer></script>
 </body>
 </html>
 `;
@@ -692,7 +692,7 @@ write(path.join(OUT, 'docs', 'index.html'), `<!DOCTYPE html>
   <meta name="description" content="Dokumentacja Modo CMS — przewodniki po instalacji, wtyczkach, motywach i API.">
   <link rel="canonical" href="${SITE_URL}/docs/">
   <link rel="icon" type="image/svg+xml" href="/assets/img/favicon.svg">
-  <link rel="stylesheet" href="/assets/css/style.css">
+  <link rel="stylesheet" href="/assets/css/style.css?v=3.9.0">
   <script>
     try {
       var l = localStorage.getItem('modo-lang');
@@ -756,7 +756,7 @@ ${rendered.html}
   <meta name="description" content="Modo CMS changelog — all notable changes, in Polish and English.">
   <link rel="canonical" href="${SITE_URL}/changelog/">
   <link rel="icon" type="image/svg+xml" href="/assets/img/favicon.svg">
-  <link rel="stylesheet" href="/assets/css/style.css">
+  <link rel="stylesheet" href="/assets/css/style.css?v=3.9.0">
   <script>
     try {
       var l = localStorage.getItem('modo-lang');
