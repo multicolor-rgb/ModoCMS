@@ -564,6 +564,42 @@ html[lang="en"] [data-lang-only="en"] { display: revert; }
 .plugin-card__top .card__icon { margin-bottom: 0; }
 .plugin-card h3 { margin-top: 0; }
 
+/* ---------------- Growing plugin library ---------------- */
+.library-teaser {
+  display: flex; align-items: center; justify-content: space-between; gap: 28px;
+  padding: clamp(28px, 4vw, 42px);
+  border: 1px solid var(--border-strong); border-radius: var(--radius);
+  background:
+    radial-gradient(70% 130% at 0% 0%, rgba(34, 211, 238, 0.12), transparent 65%),
+    linear-gradient(180deg, rgba(19, 28, 49, 0.92), rgba(9, 13, 25, 0.86));
+  box-shadow: var(--shadow);
+}
+.library-teaser__copy { max-width: 760px; }
+.library-teaser .eyebrow { margin-bottom: 8px; }
+.library-teaser h2 { font-size: clamp(1.5rem, 3.4vw, 2.2rem); font-weight: 800; }
+.library-teaser p { color: var(--muted); font-size: 15px; margin: 10px 0 0; }
+.library-teaser .library-teaser__count { margin-top: 14px; color: var(--text); font-weight: 600; }
+.library-teaser__count b { font-size: 1.15em; }
+
+.plugin-library { grid-template-columns: repeat(auto-fill, minmax(285px, 1fr)); }
+.section__head .plugin-library__count { margin: 14px 0 0; color: var(--text); font-weight: 600; }
+.plugin-library__count b { font-size: 1.1em; }
+.section__head .plugin-library__source { margin: 6px 0 0; color: var(--muted-2); font-size: 13px; }
+.section__head .plugin-library__source a { color: var(--primary-hover); }
+.plugin-library__status { color: var(--muted); font-size: 14px; margin: 0 0 18px; }
+.plugin-library__status.is-error { color: #fca5a5; }
+.plugin-library__status[hidden] { display: none; }
+.plugin-card h3 a { color: inherit; text-decoration: none; }
+.plugin-card h3 a:hover { color: var(--primary-hover); }
+.plugin-card__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin-top: 16px; }
+.plugin-card__meta .tag { font-size: 11px; padding: 4px 9px; }
+.plugin-card__link { margin-inline-start: auto; color: var(--primary-hover); font-size: 12.5px; font-weight: 700; white-space: nowrap; }
+
+@media (max-width: 760px) {
+  .library-teaser { flex-direction: column; align-items: flex-start; }
+  .library-teaser .btn { width: 100%; justify-content: center; }
+}
+
 /* ---------------- Documentation layout ---------------- */
 .docs-layout {
   display: grid;

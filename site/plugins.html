@@ -4,13 +4,13 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title data-i18n="meta.plugins.title">Pluginy i motywy — Modo CMS</title>
-  <meta name="description" content="Dołączone do Modo CMS wtyczki i motywy: Cookie Consent, Modo Carousel, Modo Form, Modo Gallery oraz trzy motywy Bootstrap." data-i18n-attr="content:meta.plugins.desc">
+  <meta name="description" content="Dołączone do Modo CMS wtyczki i motywy oraz rosnący katalog społeczności generowany z plugins.json: Cookie Consent, Modo Carousel, Modo Form, Modo Gallery i więcej." data-i18n-attr="content:meta.plugins.desc">
   <meta name="theme-color" content="#0b1120">
   <link rel="icon" type="image/svg+xml" href="/assets/img/favicon.svg">
   <link rel="canonical" href="https://modocms.top/plugins.html">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Pluginy i motywy — Modo CMS">
-  <meta property="og:description" content="Cookie Consent, Carousel, Form, Gallery i trzy motywy Bootstrap — wszystko dołączone lokalnie, bez CDN.">
+  <meta property="og:description" content="Cookie Consent, Carousel, Form, Gallery, trzy motywy Bootstrap i rosnący katalog pluginów generowany z plugins.json.">
   <meta property="og:url" content="https://modocms.top/plugins.html">
   <meta property="og:image" content="https://modocms.top/assets/img/og-image.jpg">
   <link rel="stylesheet" href="/assets/css/style.css">
@@ -52,7 +52,7 @@
     <div class="container page-hero">
       <span class="eyebrow" data-i18n="plugins.eyebrow">Wtyczki i motywy</span>
       <h1 data-i18n="plugins.title">Gotowe rozszerzenia w paczce</h1>
-      <p data-i18n="plugins.sub">Modo CMS działa od razu po instalacji. Dołączone wtyczki i motywy korzystają wyłącznie z lokalnych zasobów — bez CDN i bez zewnętrznych zależności.</p>
+      <p data-i18n="plugins.sub">Modo CMS działa od razu po instalacji. Dołączone wtyczki i motywy korzystają wyłącznie z lokalnych zasobów — bez CDN i bez zewnętrznych zależności. Poza paczką rośnie otwarty katalog pluginów.</p>
     </div>
 
     <section class="section" aria-labelledby="pluginsTitle">
@@ -83,6 +83,25 @@
             <h3>Modo Gallery</h3>
             <p data-i18n="p4.desc">Galerie grid, masonry i justified z lokalnym GLightboxem, sortowaniem drag &amp; drop i wyborem zdjęć z biblioteki mediów.</p>
           </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="libraryTitle">
+      <div class="container">
+        <div class="section__head" data-reveal>
+          <span class="eyebrow" data-i18n="library.eyebrow">Katalog pluginów</span>
+          <h2 id="libraryTitle" data-i18n="library.pluginsTitle">Rosnąca baza pluginów</h2>
+          <p data-i18n="library.pluginsSub">Poza paczką Modo CMS działa otwarty katalog społeczności. Poniższa lista jest generowana bezpośrednio z pliku plugins.json, więc zawsze pokazuje najnowsze wtyczki.</p>
+          <p class="plugin-library__count"><span data-i18n="library.countBefore">W katalogu jest już</span> <b class="grad-text" data-plugin-count>17</b> <span data-i18n="library.countAfter">wtyczek.</span></p>
+          <p class="plugin-library__source"><span data-i18n="library.source">Katalog generowany z</span> <a href="https://github.com/ModoCMS-Plugins/plugins/blob/main/plugins.json" target="_blank" rel="noopener">plugins.json</a></p>
+        </div>
+
+        <p class="plugin-library__status" id="pluginLibraryStatus" role="status" aria-live="polite"><span data-i18n="library.loading">Wczytywanie katalogu…</span></p>
+        <div class="cards plugin-library" id="pluginLibrary"></div>
+
+        <div class="section__more" data-reveal>
+          <a class="btn btn--ghost" href="https://github.com/ModoCMS-Plugins/plugins" target="_blank" rel="noopener" data-i18n="library.ctaAll">Otwórz katalog na GitHubie</a>
         </div>
       </div>
     </section>

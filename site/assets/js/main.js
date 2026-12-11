@@ -29,7 +29,7 @@
       'meta.features.title': 'Funkcje — Modo CMS',
       'meta.features.desc': 'Poznaj funkcje Modo CMS: Theme Customizer, dwa edytory treści, siatki CSS bez CDN, hooki, pola niestandardowe, kategorie, SMTP i bezpieczeństwo.',
       'meta.plugins.title': 'Pluginy i motywy — Modo CMS',
-      'meta.plugins.desc': 'Dołączone do Modo CMS wtyczki i motywy: Cookie Consent, Modo Carousel, Modo Form, Modo Gallery oraz trzy motywy Bootstrap.',
+      'meta.plugins.desc': 'Dołączone do Modo CMS wtyczki i motywy oraz rosnący katalog społeczności generowany z plugins.json: Cookie Consent, Modo Carousel, Modo Form, Modo Gallery i więcej.',
       'meta.download.title': 'Pobierz — Modo CMS',
       'meta.download.desc': 'Pobierz Modo CMS: wymagania PHP 8, instalacja w katalogu głównym lub podkatalogu, kreator instalacji i czysty ZIP bez bazy oraz uploadów.',
 
@@ -40,13 +40,26 @@
 
       'plugins.eyebrow': 'Wtyczki i motywy',
       'plugins.title': 'Gotowe rozszerzenia w paczce',
-      'plugins.sub': 'Modo CMS działa od razu po instalacji. Dołączone wtyczki i motywy korzystają wyłącznie z lokalnych zasobów — bez CDN i bez zewnętrznych zależności.',
+      'plugins.sub': 'Modo CMS działa od razu po instalacji. Dołączone wtyczki i motywy korzystają wyłącznie z lokalnych zasobów — bez CDN i bez zewnętrznych zależności. Poza paczką rośnie otwarty katalog pluginów.',
       'plugins.core': 'Wtyczki',
       'plugins.coreTitle': 'Cztery wtyczki, które po prostu działają',
       'plugins.themes': 'Motywy',
       'plugins.themesTitle': 'Trzy motywy startowe',
       'plugins.themesSub': 'Każdy motyw korzysta z pełnego API Modo CMS: menu, języki, tagi, pętla wpisów, hooki i SEO.',
       'plugins.read': 'Dokumentacja wtyczek',
+      'library.eyebrow': 'Katalog pluginów',
+      'library.title': 'Baza pluginów rośnie z każdą wtyczką',
+      'library.pluginsTitle': 'Rosnąca baza pluginów',
+      'library.teaserSub': 'Otwarty katalog społeczności powiększa się z każdą wtyczką — każda ma własne repozytorium, licencję MIT i wsparcie PL/EN.',
+      'library.pluginsSub': 'Poza paczką Modo CMS działa otwarty katalog społeczności. Poniższa lista jest generowana bezpośrednio z pliku plugins.json, więc zawsze pokazuje najnowsze wtyczki.',
+      'library.countBefore': 'W katalogu jest już',
+      'library.countAfter': 'wtyczek.',
+      'library.cta': 'Zobacz katalog pluginów',
+      'library.ctaAll': 'Otwórz katalog na GitHubie',
+      'library.source': 'Katalog generowany z',
+      'library.loading': 'Wczytywanie katalogu…',
+      'library.error': 'Nie udało się wczytać katalogu. Otwórz go na GitHubie.',
+      'library.repo': 'Zobacz repozytorium →',
       'p1.desc': 'Baner zgody zgodny z RODO, ePrivacy i Google Consent Mode v2. Blokuje skrypty analityczne i marketingowe do momentu wyrażenia zgody.',
       'p2.desc': 'Responsywny slider z lokalnym Swiperem. Slajdy z obrazem, nagłówkiem, tekstem i CTA, autoplay, efekty, strzałki, paginacja i breakpointy.',
       'p3.desc': 'Kreator formularzy i ankiet z archiwizacją zgłoszeń. Domyślne powiadomienia e-mail HTML, Reply-To, hCaptcha, reCAPTCHA i własna ochrona antyspamowa.',
@@ -213,7 +226,7 @@
       'meta.features.title': 'Features — Modo CMS',
       'meta.features.desc': 'Explore Modo CMS features: Theme Customizer, two content editors, CSS grids without a CDN, hooks, custom fields, categories, SMTP and security.',
       'meta.plugins.title': 'Plugins & themes — Modo CMS',
-      'meta.plugins.desc': 'Plugins and themes bundled with Modo CMS: Cookie Consent, Modo Carousel, Modo Form, Modo Gallery and three Bootstrap themes.',
+      'meta.plugins.desc': 'Plugins and themes bundled with Modo CMS plus a growing community catalog generated from plugins.json: Cookie Consent, Modo Carousel, Modo Form, Modo Gallery and more.',
       'meta.download.title': 'Download — Modo CMS',
       'meta.download.desc': 'Download Modo CMS: PHP 8 requirements, root or subdirectory installation, the setup wizard and a clean ZIP without database or uploads.',
 
@@ -224,13 +237,26 @@
 
       'plugins.eyebrow': 'Plugins & themes',
       'plugins.title': 'Bundled extensions',
-      'plugins.sub': 'Modo CMS works right after installation. Every bundled plugin and theme uses local assets only — no CDN and no external dependencies.',
+      'plugins.sub': 'Modo CMS works right after installation. Every bundled plugin and theme uses local assets only — no CDN and no external dependencies. Beyond the bundle, an open plugin catalog keeps growing.',
       'plugins.core': 'Plugins',
       'plugins.coreTitle': 'Four plugins that simply work',
       'plugins.themes': 'Themes',
       'plugins.themesTitle': 'Three starter themes',
       'plugins.themesSub': 'Every theme uses the full Modo CMS API: menus, languages, tags, the posts loop, hooks and SEO.',
       'plugins.read': 'Plugin documentation',
+      'library.eyebrow': 'Plugin library',
+      'library.title': 'A plugin library that keeps growing',
+      'library.pluginsTitle': 'A growing plugin library',
+      'library.teaserSub': 'The open community catalog grows with every plugin — each one has its own repository, an MIT license and PL/EN support.',
+      'library.pluginsSub': 'Beyond the Modo CMS bundle there is an open community catalog. The list below is generated straight from plugins.json, so it always reflects the newest additions.',
+      'library.countBefore': 'The catalog already lists',
+      'library.countAfter': 'plugins.',
+      'library.cta': 'Browse the plugin library',
+      'library.ctaAll': 'Open the catalog on GitHub',
+      'library.source': 'Catalog generated from',
+      'library.loading': 'Loading the catalog…',
+      'library.error': 'The catalog could not be loaded. Open it on GitHub instead.',
+      'library.repo': 'View repository →',
       'p1.desc': 'A consent banner compliant with GDPR, ePrivacy and Google Consent Mode v2. Blocks analytics and marketing scripts until consent is given.',
       'p2.desc': 'A responsive slider powered by a local Swiper build. Slides with image, heading, text and CTA, plus autoplay, effects, arrows, pagination and breakpoints.',
       'p3.desc': 'A form and survey builder with submission archiving. HTML e-mail notifications by default, Reply-To, hCaptcha, reCAPTCHA and built-in spam protection.',
@@ -450,8 +476,167 @@
 
     try { localStorage.setItem(STORAGE_KEY, lang); } catch (e) {}
     currentLang = lang;
+    refreshPluginStatus();
+    renderPluginCatalog();
     startRotator(lang);
     return dict;
+  }
+
+  /* ---------------- Dynamic plugin catalog ---------------- */
+  var PLUGIN_CATALOG_URL = 'https://raw.githubusercontent.com/ModoCMS-Plugins/plugins/main/plugins.json';
+  var PLUGIN_CATALOG_FALLBACK = 'https://github.com/ModoCMS-Plugins/plugins';
+  var PLUGIN_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 7V3m6 4V3M7 7h10v5a5 5 0 0 1-10 0zM12 17v4"/></svg>';
+  var pluginData = null;
+  var pluginError = false;
+
+  function pluginDict() {
+    return I18N[currentLang] || I18N.pl;
+  }
+
+  function pluginSummary(plugin, lang) {
+    var summary = plugin && plugin.summary;
+    if (!summary) return '';
+    if (typeof summary === 'string') return summary;
+    return summary[lang] || summary.en || summary.pl || '';
+  }
+
+  function safeUrl(value) {
+    return typeof value === 'string' && /^https?:\/\//i.test(value) ? value : '';
+  }
+
+  function setPluginCount(count) {
+    var nodes = document.querySelectorAll('[data-plugin-count]');
+    var text = count == null ? '—' : String(count);
+    for (var i = 0; i < nodes.length; i++) nodes[i].textContent = text;
+  }
+
+  function setPluginStatus(key, isError) {
+    var status = document.getElementById('pluginLibraryStatus');
+    if (!status) return;
+    var dict = pluginDict();
+    if (dict[key] != null) status.textContent = dict[key];
+    status.hidden = false;
+    status.classList.toggle('is-error', !!isError);
+  }
+
+  function refreshPluginStatus() {
+    if (pluginError) setPluginStatus('library.error', true);
+    else if (!pluginData) setPluginStatus('library.loading', false);
+  }
+
+  function pluginCard(plugin, lang) {
+    var dict = pluginDict();
+    var homepage = safeUrl(plugin.homepage) || PLUGIN_CATALOG_FALLBACK;
+
+    var article = document.createElement('article');
+    article.className = 'card plugin-card';
+
+    var top = document.createElement('div');
+    top.className = 'plugin-card__top';
+
+    var icon = document.createElement('div');
+    icon.className = 'card__icon';
+    icon.innerHTML = PLUGIN_ICON;
+    top.appendChild(icon);
+
+    if (plugin.version) {
+      var version = document.createElement('span');
+      version.className = 'tag';
+      version.textContent = 'v' + String(plugin.version);
+      top.appendChild(version);
+    }
+    article.appendChild(top);
+
+    var heading = document.createElement('h3');
+    var link = document.createElement('a');
+    link.href = homepage;
+    link.target = '_blank';
+    link.rel = 'noopener';
+    link.textContent = plugin.name || plugin.id || 'Plugin';
+    heading.appendChild(link);
+    article.appendChild(heading);
+
+    var description = document.createElement('p');
+    description.textContent = pluginSummary(plugin, lang);
+    article.appendChild(description);
+
+    var meta = document.createElement('div');
+    meta.className = 'plugin-card__meta';
+
+    var tags = Array.isArray(plugin.tags) ? plugin.tags.slice(0, 3) : [];
+    for (var i = 0; i < tags.length; i++) {
+      var tag = document.createElement('span');
+      tag.className = 'tag';
+      tag.textContent = String(tags[i]);
+      meta.appendChild(tag);
+    }
+
+    var repo = document.createElement('a');
+    repo.className = 'plugin-card__link';
+    repo.href = homepage;
+    repo.target = '_blank';
+    repo.rel = 'noopener';
+    repo.textContent = dict['library.repo'];
+    meta.appendChild(repo);
+
+    article.appendChild(meta);
+    return article;
+  }
+
+  function renderPluginCatalog() {
+    var grid = document.getElementById('pluginLibrary');
+    if (!grid || !pluginData) return;
+
+    var lang = currentLang === 'en' ? 'en' : 'pl';
+    var fragment = document.createDocumentFragment();
+    for (var i = 0; i < pluginData.length; i++) {
+      fragment.appendChild(pluginCard(pluginData[i], lang));
+    }
+
+    grid.textContent = '';
+    grid.appendChild(fragment);
+    grid.classList.add('is-ready');
+
+    var status = document.getElementById('pluginLibraryStatus');
+    if (status) status.hidden = true;
+
+    bindCardGlow(grid.querySelectorAll('.card'));
+  }
+
+  function loadPluginCatalog() {
+    if (!document.getElementById('pluginLibrary') && !document.querySelector('[data-plugin-count]')) return;
+
+    if (!window.fetch || !window.Promise) {
+      pluginError = true;
+      refreshPluginStatus();
+      return;
+    }
+
+    fetch(PLUGIN_CATALOG_URL, { cache: 'no-store' })
+      .then(function (response) {
+        if (!response.ok) throw new Error('HTTP ' + response.status);
+        return response.json();
+      })
+      .then(function (data) {
+        var list = data && Array.isArray(data.plugins) ? data.plugins.slice() : [];
+        if (!list.length) throw new Error('Empty catalog');
+
+        list.sort(function (a, b) {
+          var da = String(a && a.updated || '');
+          var db = String(b && b.updated || '');
+          if (da !== db) return db < da ? -1 : 1;
+          return String(a && a.name || '').localeCompare(String(b && b.name || ''));
+        });
+
+        pluginData = list;
+        pluginError = false;
+        setPluginCount(list.length);
+        renderPluginCatalog();
+      })
+      .catch(function () {
+        pluginError = true;
+        refreshPluginStatus();
+      });
   }
 
   /* ---------------- Hero rotating word ---------------- */
@@ -646,8 +831,8 @@
   }
 
   /* ---------------- Card pointer glow ---------------- */
-  if (!prefersReduced && window.matchMedia('(hover: hover)').matches) {
-    var cards = document.querySelectorAll('.card');
+  function bindCardGlow(cards) {
+    if (prefersReduced || !window.matchMedia || !window.matchMedia('(hover: hover)').matches) return;
     for (var ci = 0; ci < cards.length; ci++) {
       (function (card) {
         card.addEventListener('mousemove', function (e) {
@@ -658,4 +843,9 @@
       })(cards[ci]);
     }
   }
+
+  bindCardGlow(document.querySelectorAll('.card'));
+
+  /* ---------------- Dynamic plugin catalog ---------------- */
+  loadPluginCatalog();
 })();
