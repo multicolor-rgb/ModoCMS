@@ -88,6 +88,13 @@ final class Revisions
             ? (string) $data['tags']
             : self::collectTags($pageId);
 
+        // A revision is an input to a future restore, so it must already be
+        // sanitised for users who cannot publish raw HTML.
+        if (!Auth::can('unfiltered_html')) {
+            $fields['content'] = HtmlSanitizer::sanitize($fields['content']);
+            $metaJson = HtmlSanitizer::sanitizeMetaJson($metaJson);
+        }
+
         $hash = sha1(
             $fields['title'] . "\x00" . $fields['content'] . "\x00" . $fields['slug'] . "\x00"
             . $fields['status'] . "\x00" . $fields['page_type_id'] . "\x00" . $metaJson . "\x00" . $tags
@@ -221,6 +228,13 @@ final class Revisions
         // Make the restore itself reversible.
         self::snapshot($pageId, 'restore');
 
+        $restoreContent = (string) $rev['content'];
+        $restoreMetaJson = (string) ($rev['meta_json'] ?? '');
+        if (!Auth::can('unfiltered_html')) {
+            $restoreContent = HtmlSanitizer::sanitize($restoreContent);
+            $restoreMetaJson = HtmlSanitizer::sanitizeMetaJson($restoreMetaJson);
+        }
+
         // 1) Core page row.
         $update = $db->prepare("
             UPDATE pages SET
@@ -234,7 +248,7 @@ final class Revisions
         $update->execute([
             ':title'             => (string) $rev['title'],
             ':slug'              => \Core\PageSlug::unique((string) $rev['slug'], (string) $rev['lang'], $pageId),
-            ':content'           => (string) $rev['content'],
+            ':content'           => $restoreContent,
             ':type'              => in_array($rev['type'] ?? '', ['post', 'page'], true) ? $rev['type'] : 'page',
             ':page_type_id'      => (int) ($rev['page_type_id'] ?? 0) ?: null,
             ':status'            => $status,
@@ -249,7 +263,7 @@ final class Revisions
 
         // 2) Custom fields.
         $db->prepare("DELETE FROM page_meta WHERE page_id = :pid")->execute([':pid' => $pageId]);
-        $metaFields = json_decode((string) $rev['meta_json'], true);
+        $metaFields = json_decode($restoreMetaJson, true);
         if (is_array($metaFields)) {
             $metaInsert = $db->prepare("INSERT OR REPLACE INTO page_meta (page_id, meta_key, meta_value, meta_type, meta_label, sort_order) VALUES (:pid, :k, :v, :t, :l, :sort_order)");
             $seen = [];

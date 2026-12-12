@@ -28,6 +28,7 @@ require_once __DIR__ . '/../core/bootstrap.php';
 use Core\Audit;
 use Core\Auth;
 use Core\Database;
+use Core\HtmlSanitizer;
 use Core\I18n;
 use Core\Logger;
 use Core\PageCache;
@@ -164,9 +165,10 @@ function apiPagePayload(array $page, array $meta = []): array
 }
 
 /** @return array<int,array{key:string,value:mixed,type:string}> */
-function apiMetaRows(array $input): array
+function apiMetaRows(array $input, string $role = 'author'): array
 {
     $rows = [];
+    $canUnfilteredHtml = Auth::roleCan($role, 'unfiltered_html');
     $meta = $input['meta'] ?? null;
     if (!is_array($meta)) {
         return $rows;
@@ -192,7 +194,12 @@ function apiMetaRows(array $input): array
             $type = 'boolean';
         }
 
-        $rows[] = ['key' => $key, 'value' => (string)$value, 'type' => $type];
+        $metaValue = (string) $value;
+        if (!$canUnfilteredHtml && in_array($type, ['html', 'richtext', 'tinymce'], true)) {
+            $metaValue = HtmlSanitizer::sanitize($metaValue);
+        }
+
+        $rows[] = ['key' => $key, 'value' => $metaValue, 'type' => $type];
     }
 
     return $rows;
@@ -373,6 +380,9 @@ try {
         }
 
         $content = (string)($input['content'] ?? '');
+        if (!Auth::roleCan($role, 'unfiltered_html')) {
+            $content = HtmlSanitizer::sanitize($content);
+        }
         $type = in_array($input['type'] ?? '', ['post', 'page'], true) ? (string)$input['type'] : 'post';
         $lang = apiLocale((string)($input['lang'] ?? I18n::getDefaultLocale()));
 
@@ -431,7 +441,7 @@ try {
         if ($pageTypeId > 0) {
             PageTypes::applyDefaults($newId, $pageTypeId);
         }
-        apiSaveMeta($newId, apiMetaRows($input));
+        apiSaveMeta($newId, apiMetaRows($input, $role));
 
         $page = apiFetchPage($newId) ?: [];
         $createdPageType = $pageTypeId > 0 ? PageTypes::find($pageTypeId) : null;
@@ -495,6 +505,13 @@ try {
             $publishedAt = Time::apiInputToUtc(isset($input['published_at']) ? (string) $input['published_at'] : null);
         }
 
+        $content = array_key_exists('content', $input)
+            ? (string) $input['content']
+            : (string) ($existing['content'] ?? '');
+        if (!Auth::roleCan($role, 'unfiltered_html')) {
+            $content = HtmlSanitizer::sanitize($content);
+        }
+
         $update = $db->prepare("
             UPDATE pages SET
                 title = :title,
@@ -513,7 +530,7 @@ try {
         $update->execute([
             ':title'            => $title,
             ':slug'             => $slug,
-            ':content'          => array_key_exists('content', $input) ? (string)$input['content'] : (string)($existing['content'] ?? ''),
+            ':content'          => $content,
             ':type'             => array_key_exists('type', $input) && in_array($input['type'], ['page', 'post'], true) ? (string)$input['type'] : (string)$existing['type'],
             ':status'           => $status,
             ':lang'             => $lang,
@@ -524,7 +541,7 @@ try {
             ':id'               => $id,
         ]);
 
-        apiSaveMeta($id, apiMetaRows($input));
+        apiSaveMeta($id, apiMetaRows($input, $role));
 
         Audit::log('api.content.update', 'page:' . $id, ['status' => $status]);
         apiPurgeCaches();

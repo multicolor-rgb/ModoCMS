@@ -3,6 +3,7 @@ define('IN_ADMIN', true);
 require_once __DIR__ . '/../core/bootstrap.php';
 
 use Core\Database;
+use Core\HtmlSanitizer;
 use Core\Security;
 use Core\Auth;
 use Core\I18n;
@@ -314,6 +315,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         Auth::requireCapability('create_pages');
     }
 
+    $canUnfilteredHtml = Auth::can('unfiltered_html');
     $title = trim($_POST['title'] ?? '');
     $slug = trim($_POST['slug'] ?? '');
     $content = $_POST['content'] ?? '';
@@ -342,6 +344,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $meta_title = trim($_POST['meta_title'] ?? '');
     $meta_description = trim($_POST['meta_description'] ?? '');
     $tagsInput = trim($_POST['tags'] ?? '');
+
+    // Authors and other roles without unfiltered_html may not store raw HTML.
+    if (!$canUnfilteredHtml) {
+        $content = HtmlSanitizer::sanitize((string) $content);
+    }
 
     // Reject the page itself and any of its descendants as the new parent.
     // Otherwise a cycle (A -> B -> A) would make every page rendering the
@@ -513,6 +520,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
 
             $metaValue = (string) ($postedValues[$i] ?? '');
+            if (!$canUnfilteredHtml && in_array($metaType, ['html', 'richtext', 'tinymce'], true)) {
+                $metaValue = HtmlSanitizer::sanitize($metaValue);
+            }
             if ($metaType === \Core\MetaGallery::TYPE) {
                 $metaValue = \Core\MetaGallery::toJson($metaValue);
                 if (\Core\MediaLibrary::galleryThumbnailsAuto()) {

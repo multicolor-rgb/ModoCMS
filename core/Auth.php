@@ -24,7 +24,8 @@ final class Auth {
             'edit_own_pages',
             'delete_pages',
             'edit_others_pages',
-            'publish_pages'
+            'publish_pages',
+            'unfiltered_html'
         ],
         'editor' => [
             'manage_pages',
@@ -35,7 +36,8 @@ final class Auth {
             'edit_own_pages',
             'delete_pages',
             'edit_others_pages',
-            'publish_pages'
+            'publish_pages',
+            'unfiltered_html'
         ],
         'author' => [
             'manage_pages',
