@@ -115,8 +115,8 @@ jobs:
           VERSION="${{ steps.v.outputs.version }}"
           section() {
             awk -v ver="$1" '
-              $0 ~ "^## \\[" ver "\\]" { flag=1; next }
-              flag && /^## \\[/ { exit }
+              index($0, "## [" ver "]") == 1 { flag=1; next }
+              flag && index($0, "## [") == 1 { exit }
               flag { print }
             ' "$2"
           }
