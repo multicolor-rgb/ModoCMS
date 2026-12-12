@@ -1732,5 +1732,6 @@
   "You can only manage files you uploaded.": "You can only manage files you uploaded.",
   "Current Password": "Current Password",
   "Required only when changing your e-mail or password.": "Required only when changing your e-mail or password.",
-  "Confirm your current password or authentication code to continue.": "Confirm your current password or authentication code to continue."
+  "Confirm your current password or authentication code to continue.": "Confirm your current password or authentication code to continue.",
+  "Database snapshot before migration: %s": "Database snapshot before migration: %s"
 }

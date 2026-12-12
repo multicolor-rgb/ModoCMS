@@ -1495,8 +1495,9 @@ require_once __DIR__ . '/views/header.php';
         <?php
             $totalAffected = array_sum($migrationReport['stats']);
             $tableLabels = [
-                'pages'      => __('Pages & Posts'),
-                'page_meta'  => __('Custom Fields'),
+                'pages'          => __('Pages & Posts'),
+                'page_revisions' => __('Revisions'),
+                'page_meta'      => __('Custom Fields'),
                 'snippets'   => __('Snippets'),
                 'menu_items' => __('Menus'),
                 'settings'   => __('Settings'),
@@ -1515,6 +1516,10 @@ require_once __DIR__ . '/views/header.php';
                 </ul>
                 <?php if ($migrationReport['mode'] === 'preview'): ?>
                     <p style="margin-top: 10px; font-size: 12px; color: var(--text-muted);"><?= _e('Use the "Run Migration" button below to apply these changes.') ?></p>
+                <?php elseif (($backupFile = \Core\DomainMigration::lastBackup()) !== null): ?>
+                    <p style="margin-top: 10px; font-size: 12px; color: var(--text-muted);">
+                        <?= htmlspecialchars(sprintf(__('Database snapshot before migration: %s'), $backupFile), ENT_QUOTES, 'UTF-8') ?>
+                    </p>
                 <?php endif; ?>
             <?php endif; ?>
         </div>

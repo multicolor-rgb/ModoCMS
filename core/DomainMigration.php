@@ -20,13 +20,63 @@ final class DomainMigration
      * contain absolute URLs / references to the site host.
      */
     private const TARGETS = [
-        'pages'      => ['pk' => ['id'],               'columns' => ['content', 'meta_title', 'meta_description', 'featured_image']],
-        'page_meta'  => ['pk' => ['id'],               'columns' => ['meta_value']],
-        'snippets'   => ['pk' => ['id'],               'columns' => ['content']],
-        'menu_items' => ['pk' => ['id'],               'columns' => ['url']],
-        'settings'   => ['pk' => ['key'],              'columns' => ['value']],
-        'theme_mods' => ['pk' => ['theme', 'mod_key'], 'columns' => ['mod_value']],
+        'pages'          => ['pk' => ['id'],               'columns' => ['content', 'meta_title', 'meta_description', 'featured_image']],
+        'page_revisions' => ['pk' => ['id'],               'columns' => ['content', 'meta_json', 'featured_image', 'meta_title', 'meta_description']],
+        'page_meta'      => ['pk' => ['id'],               'columns' => ['meta_value']],
+        'snippets'       => ['pk' => ['id'],               'columns' => ['content']],
+        'menu_items'     => ['pk' => ['id'],               'columns' => ['url']],
+        'settings'       => ['pk' => ['key'],              'columns' => ['value']],
+        'theme_mods'     => ['pk' => ['theme', 'mod_key'], 'columns' => ['mod_value']],
     ];
+
+    /** Last database snapshot created by migrate(), if any. */
+    private static ?string $lastBackup = null;
+
+    public static function lastBackup(): ?string
+    {
+        return self::$lastBackup;
+    }
+
+    /**
+     * Adds plugin-owned tables that contain URLs or serialized configuration.
+     *
+     * @return array<string,array{pk:array<int,string>,columns:array<int,string>}>
+     */
+    private static function targets(PDO $db): array
+    {
+        $targets = self::TARGETS;
+
+        try {
+            $tables = $db->query("SELECT name FROM sqlite_master WHERE type = 'table'")->fetchAll(PDO::FETCH_COLUMN);
+            foreach ($tables as $table) {
+                $table = (string) $table;
+                if (isset($targets[$table]) || !preg_match('/plugin|modo_|consent|form/i', $table)) {
+                    continue;
+                }
+
+                $columns = [];
+                foreach ($db->query('PRAGMA table_info(' . self::quote($table) . ')')->fetchAll(PDO::FETCH_ASSOC) as $column) {
+                    $columns[] = (string) ($column['name'] ?? '');
+                }
+                if (!in_array('id', $columns, true)) {
+                    continue;
+                }
+
+                $wanted = array_values(array_intersect($columns, [
+                    'content', 'value', 'data', 'html', 'json', 'url', 'settings',
+                    'meta_value', 'meta_json', 'description', 'options', 'config',
+                    'body', 'excerpt', 'page_url', 'referer',
+                ]));
+                if ($wanted !== []) {
+                    $targets[$table] = ['pk' => ['id'], 'columns' => $wanted];
+                }
+            }
+        } catch (Throwable $e) {
+            Logger::exception($e, 'Could not discover plugin tables for the domain migration');
+        }
+
+        return $targets;
+    }
 
     /**
      * Normalizes a user supplied domain or URL into a bare, lowercase host.
@@ -206,6 +256,16 @@ final class DomainMigration
             return [];
         }
 
+        // Search-and-replace across content is irreversible: always snapshot
+        // the database first and abort if the snapshot cannot be created.
+        self::$lastBackup = null;
+        if (!class_exists(Backup::class)) {
+            throw new \RuntimeException('The backup component is unavailable, so the migration was not started.');
+        }
+        $snapshot = Backup::createDatabaseSnapshot();
+        self::$lastBackup = $snapshot;
+        Logger::info('Domain migration snapshot created', ['file' => $snapshot]);
+
         $stats = self::process(array_keys($pairs), array_values($pairs), false);
 
         // Refresh static SEO artifacts so they point at the new domain.
@@ -230,11 +290,17 @@ final class DomainMigration
      */
     private static function process(array $search, array $replace, bool $dryRun): array
     {
-        $search = array_values(array_filter($search, static fn (string $s): bool => $s !== ''));
-        if (empty($search)) {
+        $pairs = [];
+        foreach ($search as $index => $old) {
+            if ($old !== '' && isset($replace[$index]) && $replace[$index] !== '') {
+                $pairs[$old] = (string) $replace[$index];
+            }
+        }
+        if ($pairs === []) {
             return [];
         }
-        $replace = array_values($replace);
+        // Longest host first, so www.example.com is not partially matched by example.com.
+        uksort($pairs, static fn (string $a, string $b): int => strlen($b) <=> strlen($a));
 
         $db = Database::getConnection();
         $stats = [];
@@ -244,7 +310,7 @@ final class DomainMigration
         }
 
         try {
-            foreach (self::TARGETS as $table => $meta) {
+            foreach (self::targets($db) as $table => $meta) {
                 $pkColumns = $meta['pk'];
                 $columns = $meta['columns'];
                 $selectColumns = array_values(array_unique(array_merge($pkColumns, $columns)));
@@ -256,6 +322,11 @@ final class DomainMigration
                 $affected = 0;
 
                 foreach ($rows as $row) {
+                    // SMTP/mail settings must never follow the public domain.
+                    if ($table === 'settings' && str_starts_with((string) ($row['key'] ?? ''), 'mail_')) {
+                        continue;
+                    }
+
                     $updates = [];
                     foreach ($columns as $column) {
                         $original = (string)($row[$column] ?? '');
@@ -263,7 +334,7 @@ final class DomainMigration
                             continue;
                         }
 
-                        $replaced = str_ireplace($search, $replace, $original);
+                        $replaced = self::rewrite($original, $pairs);
                         if ($replaced !== $original) {
                             $updates[$column] = $replaced;
                         }
@@ -315,6 +386,27 @@ final class DomainMigration
         }
 
         return $stats;
+    }
+
+    /**
+     * Replaces whole host occurrences only. The surrounding guards stop
+     * nowafirma.pl, sub.firma.pl, firma.pl.evil and admin@firma.pl from being
+     * treated as the old domain.
+     *
+     * @param array<string,string> $pairs
+     */
+    private static function rewrite(string $value, array $pairs): string
+    {
+        foreach ($pairs as $old => $new) {
+            $pattern = '~(?<![A-Za-z0-9@.\-])' . preg_quote($old, '~') . '(?![A-Za-z0-9.\-])~i';
+            $replacement = str_replace(['\\', '$'], ['\\\\', '\\$'], $new);
+            $result = preg_replace($pattern, $replacement, $value);
+            if (is_string($result)) {
+                $value = $result;
+            }
+        }
+
+        return $value;
     }
 
     /**

@@ -1722,5 +1722,6 @@
   "You can only manage files you uploaded.": "Du kannst nur Dateien verwalten, die du selbst hochgeladen hast.",
   "Current Password": "Aktuelles Passwort",
   "Required only when changing your e-mail or password.": "Nur erforderlich, wenn du deine E-Mail-Adresse oder dein Passwort änderst.",
-  "Confirm your current password or authentication code to continue.": "Bestätige dein aktuelles Passwort oder deinen Authentifizierungscode, um fortzufahren."
+  "Confirm your current password or authentication code to continue.": "Bestätige dein aktuelles Passwort oder deinen Authentifizierungscode, um fortzufahren.",
+  "Database snapshot before migration: %s": "Datenbank-Snapshot vor der Migration: %s"
 }
