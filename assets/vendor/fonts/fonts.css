@@ -1,0 +1,16 @@
+/* Local copies of the fonts used by the editorial theme (latin subset). */
+@font-face {
+    font-family: 'Inter';
+    font-style: normal;
+    font-weight: 100 900;
+    font-display: swap;
+    src: url('inter-latin.woff2') format('woff2');
+}
+
+@font-face {
+    font-family: 'Playfair Display';
+    font-style: normal;
+    font-weight: 400 900;
+    font-display: swap;
+    src: url('playfair-display-latin.woff2') format('woff2');
+}
