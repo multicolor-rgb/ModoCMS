@@ -35,6 +35,7 @@ function assertFalse(bool $condition, string $message): void
 
 $db = Database::getConnection();
 $db->exec("DELETE FROM login_attempts");
+\Core\Router::clearOptionCache();
 
 $set = $db->prepare("INSERT INTO settings (key, value) VALUES (:k, :v) ON CONFLICT(key) DO UPDATE SET value = :v");
 foreach ([
@@ -46,6 +47,7 @@ foreach ([
 ] as $key => $value) {
     $set->execute([':k' => $key, ':v' => $value]);
 }
+\Core\Router::clearOptionCache();
 
 $ip = '203.0.113.10';
 

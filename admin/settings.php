@@ -28,6 +28,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         die('Invalid CSRF token');
     }
 
+    \Core\Router::clearOptionCache();
+
     // ---------------------------------------------------------------------
     // Domain migration tool (rendered as a separate form on this page)
     // ---------------------------------------------------------------------

@@ -692,7 +692,8 @@ function resolveParentPath(int $parentId, array $lookup): string {
 
 // Uploads lookup
 $basePrefix = class_exists('Core\Router') ? Router::getBaseSubdirectory() : '';
-$existingMedia = MediaLibrary::listImages();
+$existingMedia = MediaLibrary::listImages(null, true, 48, 0);
+$mediaTotal = count(MediaLibrary::listImages());
 $mediaFolders = MediaLibrary::folders();
 $thumbMissing = MediaLibrary::thumbnailSupported() ? MediaLibrary::missingThumbnailCount() : 0;
 
@@ -2060,7 +2061,11 @@ const modal = document.getElementById('media-modal');
 const closeModalBtn = document.getElementById('close-modal-btn');
 const cancelModalBtn = document.getElementById('cancel-modal-btn');
 const insertMediaBtn = document.getElementById('insert-media-btn');
-const mediaItems = document.querySelectorAll('.media-pick-item');
+let mediaItems = document.querySelectorAll('.media-pick-item');
+const mediaPickerGrid = document.getElementById('media-picker-grid');
+const mediaTotal = <?= (int) $mediaTotal ?>;
+const mediaApiUrl = <?= json_encode('media-api.php') ?>;
+let mediaLoaded = mediaItems.length;
 const mediaLoadMore = document.getElementById('media-load-more');
 const mediaSelectAll = document.getElementById('media-select-all');
 const mediaSelectAllWrap = document.getElementById('media-select-all-wrap');
@@ -2146,17 +2151,90 @@ const applyMediaFolderFilter = () => {
 
     if (mediaLoadMore) {
         const remaining = matching - shown;
-        mediaLoadMore.style.display = remaining > 0 ? 'inline-flex' : 'none';
-        mediaLoadMore.textContent = <?= json_encode(__('Load more')) ?> + ' (' + remaining + ')';
+        const serverMayHaveMore = value === '__all__' ? mediaLoaded < mediaTotal : true;
+        mediaLoadMore.style.display = (remaining > 0 || serverMayHaveMore) ? 'inline-flex' : 'none';
+        mediaLoadMore.textContent = <?= json_encode(__('Load more')) ?> + (remaining > 0 ? ' (' + remaining + ')' : '');
     }
 
     updateMediaSelectAll();
 };
 
 if (mediaLoadMore) {
-    mediaLoadMore.addEventListener('click', () => {
-        mediaPageSize += MEDIA_PAGE_SIZE;
-        applyMediaFolderFilter();
+    mediaLoadMore.addEventListener('click', async () => {
+        const matching = Array.from(mediaItems).filter(mediaItemMatchesFolder);
+        if (matching.length > mediaPageSize) {
+            mediaPageSize += MEDIA_PAGE_SIZE;
+            applyMediaFolderFilter();
+            return;
+        }
+
+        if (!mediaPickerGrid) {
+            mediaLoadMore.style.display = 'none';
+            return;
+        }
+
+        const folder = mediaFolderFilter ? mediaFolderFilter.value : '__all__';
+        const folderOffset = folder === '__all__'
+            ? mediaLoaded
+            : Array.from(mediaItems).filter(mediaItemMatchesFolder).length;
+
+        if (folder === '__all__' && mediaLoaded >= mediaTotal) {
+            mediaLoadMore.style.display = 'none';
+            return;
+        }
+
+        mediaLoadMore.disabled = true;
+        try {
+            const response = await fetch(mediaApiUrl + '?folder=' + encodeURIComponent(folder) + '&offset=' + folderOffset + '&limit=' + MEDIA_PAGE_SIZE, {
+                headers: { 'Accept': 'application/json' },
+                credentials: 'same-origin'
+            });
+            const data = await response.json();
+            if (!data.ok || !Array.isArray(data.items) || !data.items.length) {
+                mediaLoadMore.style.display = 'none';
+                return;
+            }
+
+            data.items.forEach((media) => {
+                const item = document.createElement('div');
+                item.className = 'media-pick-item';
+                item.setAttribute('data-url', media.url || '');
+                item.setAttribute('data-folder', media.folder || '');
+                item.style.cssText = 'cursor:pointer;border:2px solid transparent;border-radius:var(--radius-sm,8px);overflow:hidden;background:var(--bg-surface,#1e293b);transition:all .2s ease;';
+
+                const image = document.createElement('img');
+                image.src = media.thumb || media.url || '';
+                image.srcset = (media.thumb || '') + ' 1x, ' + (media.thumb2x || '') + ' 2x';
+                image.alt = media.name || '';
+                image.title = media.name || '';
+                image.width = 160;
+                image.height = 110;
+                image.loading = 'lazy';
+                image.decoding = 'async';
+                image.style.cssText = 'width:100%;height:110px;object-fit:cover;display:block;';
+
+                const label = document.createElement('div');
+                label.style.cssText = 'font-size:11px;padding:6px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center;color:var(--text-muted);';
+                label.textContent = media.name || '';
+                const folderLabel = document.createElement('span');
+                folderLabel.style.cssText = 'display:block;font-size:10px;opacity:.8;';
+                folderLabel.textContent = media.folder || <?= json_encode(__('Root')) ?>;
+                label.appendChild(folderLabel);
+
+                item.appendChild(image);
+                item.appendChild(label);
+                mediaPickerGrid.appendChild(item);
+            });
+
+            mediaItems = document.querySelectorAll('.media-pick-item');
+            mediaLoaded = mediaItems.length;
+            mediaPageSize += data.items.length;
+            applyMediaFolderFilter();
+        } catch (e) {
+            mediaLoadMore.style.display = 'none';
+        } finally {
+            mediaLoadMore.disabled = false;
+        }
     });
 }
 
@@ -2302,19 +2380,27 @@ if (modal) {
     });
 }
 
-mediaItems.forEach(item => {
-    item.addEventListener('mouseenter', () => {
+if (mediaPickerGrid) {
+    mediaPickerGrid.addEventListener('mouseover', (e) => {
+        const item = e.target.closest('.media-pick-item');
+        if (!item) return;
         item.style.borderColor = 'var(--primary, #3b82f6)';
         item.style.transform = 'translateY(-2px)';
         item.style.boxShadow = '0 6px 12px rgba(0,0,0,0.2)';
     });
-    item.addEventListener('mouseleave', () => {
+
+    mediaPickerGrid.addEventListener('mouseout', (e) => {
+        const item = e.target.closest('.media-pick-item');
+        if (!item) return;
         const selected = item.classList.contains('selected');
         item.style.borderColor = selected ? 'var(--primary, #3b82f6)' : 'transparent';
         item.style.transform = 'translateY(0)';
         item.style.boxShadow = selected ? '0 0 0 2px rgba(59, 130, 246, .35)' : 'none';
     });
-    item.addEventListener('click', () => {
+
+    mediaPickerGrid.addEventListener('click', (e) => {
+        const item = e.target.closest('.media-pick-item');
+        if (!item) return;
         const selectedUrl = item.getAttribute('data-url');
         const altText = item.querySelector('img')?.getAttribute('alt') || '';
 
@@ -2356,7 +2442,7 @@ mediaItems.forEach(item => {
 
         hideModal();
     });
-});
+}
 
 // Custom fields (page_meta) dynamic repeater with per-type widgets.
 (function () {

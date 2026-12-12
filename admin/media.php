@@ -81,6 +81,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['media_action']) && is
     $action = $_POST['media_action'];
 
     switch ($action) {
+        case 'sync_media':
+            $synced = MediaLibrary::syncMissingMedia(Auth::id());
+            mediaRedirect($returnFolder, 'media_synced', false, $returnPage);
+            break;
+
         case 'create_folder':
             $result = MediaLibrary::createFolder(mediaPostString('folder_name'));
             if (!empty($result['ok'])) {
@@ -277,13 +282,6 @@ if ($folderParam !== null) {
     }
 }
 
-// Make files copied over FTP visible in the library as well.
-try {
-    MediaLibrary::syncMissingMedia(Auth::id());
-} catch (\Throwable $e) {
-    // The media page must still render even if a sync attempt fails.
-}
-
 $allMedia = $db->query("
     SELECT m.*, u.username AS uploader
     FROM media m
@@ -342,6 +340,7 @@ $flashMessages = [
     'files_deleted'  => __('Selected files deleted successfully.'),
     'all_files_deleted' => __('All files in this folder were deleted.'),
     'metadata_updated' => __('ALT text and/or caption updated for the selected files.'),
+    'media_synced'     => __('Files registered.'),
 ];
 
 $flashErrors = [
@@ -373,6 +372,14 @@ require_once __DIR__ . '/views/header.php';
         <p style="color: var(--text-muted); font-size: 13px;"><?= _e('Manage site assets, upload images, and perform in-browser edits') ?></p>
     </div>
     <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+        <form method="POST" style="margin: 0;">
+            <input type="hidden" name="media_action" value="sync_media">
+            <input type="hidden" name="csrf" value="<?= Security::generateCsrfToken() ?>">
+            <input type="hidden" name="return_folder" value="<?= htmlspecialchars((string) ($currentFolder ?? 'all'), ENT_QUOTES, 'UTF-8') ?>">
+            <button type="submit" class="btn btn-secondary" title="<?= _e('Scan the uploads directory and register files added outside the CMS.') ?>">
+                <?= _e('Sync files') ?>
+            </button>
+        </form>
         <button type="button" class="btn btn-secondary" onclick="openFolderModal('create')">
             <?= _e('+ New Folder') ?>
         </button>

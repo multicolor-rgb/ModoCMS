@@ -1733,5 +1733,10 @@
   "Current Password": "Current Password",
   "Required only when changing your e-mail or password.": "Required only when changing your e-mail or password.",
   "Confirm your current password or authentication code to continue.": "Confirm your current password or authentication code to continue.",
-  "Database snapshot before migration: %s": "Database snapshot before migration: %s"
+  "Database snapshot before migration: %s": "Database snapshot before migration: %s",
+  "Search title or slug...": "Search title or slug...",
+  "Page %1$d of %2$d (%3$d items)": "Page %1$d of %2$d (%3$d items)",
+  "Sync files": "Sync files",
+  "Scan the uploads directory and register files added outside the CMS.": "Scan the uploads directory and register files added outside the CMS.",
+  "Files registered.": "Files registered."
 }

@@ -601,6 +601,7 @@ final class Security {
                     ON CONFLICT(key) DO UPDATE SET value = :v
                 ")
                 ->execute([':k' => $key, ':v' => $value]);
+            Router::clearOptionCache();
             return true;
         } catch (\Throwable $e) {
             return false;

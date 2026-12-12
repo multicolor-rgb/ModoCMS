@@ -1723,5 +1723,10 @@
   "Current Password": "Contraseña actual",
   "Required only when changing your e-mail or password.": "Solo es obligatorio al cambiar tu correo electrónico o contraseña.",
   "Confirm your current password or authentication code to continue.": "Confirma tu contraseña actual o tu código de autenticación para continuar.",
-  "Database snapshot before migration: %s": "Copia de la base de datos antes de la migración: %s"
+  "Database snapshot before migration: %s": "Copia de la base de datos antes de la migración: %s",
+  "Search title or slug...": "Buscar por título o slug...",
+  "Page %1$d of %2$d (%3$d items)": "Página %1$d de %2$d (%3$d elementos)",
+  "Sync files": "Sincronizar archivos",
+  "Scan the uploads directory and register files added outside the CMS.": "Escanea la carpeta uploads y registra los archivos añadidos fuera del CMS.",
+  "Files registered.": "Archivos registrados."
 }

@@ -15,6 +15,9 @@ $db = Database::getConnection();
 $currentType = $_GET['type'] ?? 'all';
 $currentLang = $_GET['lang'] ?? 'all';
 $currentPageType = isset($_GET['page_type']) ? (int) $_GET['page_type'] : 0;
+$searchQuery = trim((string) ($_GET['q'] ?? ''));
+$currentPage = max(1, (int) ($_GET['pg'] ?? 1));
+$perPage = 50;
 $showTrash = (($_GET['trash'] ?? '') === '1');
 if ($showTrash) {
     // The trash view is a flat list of every deleted document. Type and
@@ -436,16 +439,43 @@ if (!Auth::can('edit_others_pages')) {
     $conditions[] = "p.author_id = :aid";
     $params[':aid'] = Auth::id();
 }
-if (!empty($conditions)) {
-    $sql .= " WHERE " . implode(" AND ", $conditions);
+if ($searchQuery !== '') {
+    $conditions[] = "(p.title LIKE :q OR p.slug LIKE :q)";
+    $params[':q'] = '%' . $searchQuery . '%';
 }
+$whereSql = !empty($conditions) ? ' WHERE ' . implode(' AND ', $conditions) : '';
 
+// Count first so the list can be paginated on the server.
+$countStmt = $db->prepare("SELECT COUNT(*) FROM pages p LEFT JOIN page_types pt ON pt.id = p.page_type_id" . $whereSql);
+$countStmt->execute($params);
+$totalItems = (int) $countStmt->fetchColumn();
+$totalPages = max(1, (int) ceil($totalItems / $perPage));
+$currentPage = min($currentPage, $totalPages);
+$offset = ($currentPage - 1) * $perPage;
+
+$sql .= $whereSql;
 $sql .= " ORDER BY " . ($canReorder
     ? "p.sort_order ASC, p.updated_at DESC, p.id DESC"
-    : "p.updated_at DESC");
+    : "p.updated_at DESC, p.id DESC");
+$sql .= " LIMIT :limit OFFSET :offset";
 $stmt = $db->prepare($sql);
-$stmt->execute($params);
+foreach ($params as $key => $value) {
+    $stmt->bindValue($key, $value, is_int($value) ? \PDO::PARAM_INT : \PDO::PARAM_STR);
+}
+$stmt->bindValue(':limit', $perPage, \PDO::PARAM_INT);
+$stmt->bindValue(':offset', $offset, \PDO::PARAM_INT);
+$stmt->execute();
 $items = $stmt->fetchAll();
+
+$listParams = [
+    'type' => $showTrash ? 'all' : $currentType,
+    'lang' => $currentLang,
+    'trash' => $showTrash ? '1' : '',
+    'page_type' => $currentPageType > 0 ? (string) $currentPageType : '',
+    'q' => $searchQuery,
+];
+$listParams = array_filter($listParams, static fn (string $value): bool => $value !== '');
+$listUrl = 'pages.php?' . http_build_query($listParams);
 
 // Pages use parent_id for hierarchy; posts are always roots. Trash stays flat
 // so mixed deleted/restored states do not create confusing branches.
@@ -546,6 +576,14 @@ require_once __DIR__ . '/views/header.php';
 
     <!-- Quick Language Filter -->
     <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+        <form method="GET" action="pages.php" style="display: flex; align-items: center; gap: 6px;">
+            <input type="hidden" name="type" value="<?= htmlspecialchars($showTrash ? 'all' : (string) $currentType, ENT_QUOTES, 'UTF-8') ?>">
+            <input type="hidden" name="lang" value="<?= htmlspecialchars((string) $currentLang, ENT_QUOTES, 'UTF-8') ?>">
+            <?php if ($showTrash): ?><input type="hidden" name="trash" value="1"><?php endif; ?>
+            <?php if ($currentPageType > 0): ?><input type="hidden" name="page_type" value="<?= (int) $currentPageType ?>"><?php endif; ?>
+            <input class="form-control" type="search" name="q" value="<?= Security::sanitize($searchQuery) ?>" placeholder="<?= _e('Search title or slug...') ?>" style="width: 210px; padding: 5px 10px; font-size: 12px;">
+            <button type="submit" class="btn btn-secondary" style="padding: 6px 12px; font-size: 12px;"><?= _e('Search') ?></button>
+        </form>
         <?php if (!empty($pageTypes) && !$showTrash): ?>
             <div style="display: flex; align-items: center; gap: 8px;">
                 <span style="font-size: 12px; color: var(--text-muted);"><?= _e('Page type:') ?></span>
@@ -771,6 +809,29 @@ require_once __DIR__ . '/views/header.php';
         </tbody>
     </table>
 </div>
+
+<?php if ($totalPages > 1): ?>
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 4px 0 24px;">
+    <span style="font-size: 12px; color: var(--text-muted);">
+        <?= htmlspecialchars(sprintf(__('Page %1$d of %2$d (%3$d items)'), $currentPage, $totalPages, $totalItems), ENT_QUOTES, 'UTF-8') ?>
+    </span>
+    <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+        <?php if ($currentPage > 1): ?>
+            <a class="btn btn-secondary" style="padding: 5px 11px; font-size: 12px;" href="<?= htmlspecialchars($listUrl . '&pg=' . ($currentPage - 1), ENT_QUOTES, 'UTF-8') ?>">&larr;</a>
+        <?php endif; ?>
+        <?php
+        $startPage = max(1, $currentPage - 2);
+        $endPage = min($totalPages, $currentPage + 2);
+        for ($pageNumber = $startPage; $pageNumber <= $endPage; $pageNumber++):
+        ?>
+            <a class="btn <?= $pageNumber === $currentPage ? 'btn-primary' : 'btn-secondary' ?>" style="padding: 5px 11px; font-size: 12px;" href="<?= htmlspecialchars($listUrl . '&pg=' . $pageNumber, ENT_QUOTES, 'UTF-8') ?>"><?= $pageNumber ?></a>
+        <?php endfor; ?>
+        <?php if ($currentPage < $totalPages): ?>
+            <a class="btn btn-secondary" style="padding: 5px 11px; font-size: 12px;" href="<?= htmlspecialchars($listUrl . '&pg=' . ($currentPage + 1), ENT_QUOTES, 'UTF-8') ?>">&rarr;</a>
+        <?php endif; ?>
+    </div>
+</div>
+<?php endif; ?>
 </form>
 
 <!-- Modal potwierdzenia usunięcia -->

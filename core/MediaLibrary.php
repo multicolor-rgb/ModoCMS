@@ -237,7 +237,7 @@ final class MediaLibrary
      * @param bool        $recursive include nested sub-directories
      * @return array<int,array{name:string,path:string,url:string,folder:string,mtime:int,absolute:string}>
      */
-    public static function listImages(?string $folder = null, bool $recursive = true): array
+    public static function listImages(?string $folder = null, bool $recursive = true, int $limit = 0, int $offset = 0): array
     {
         $cacheKey = ($folder ?? "\0all") . '|' . ($recursive ? '1' : '0');
         if (isset(self::$listImagesCache[$cacheKey])) {
@@ -265,7 +265,13 @@ final class MediaLibrary
             return ($b['mtime'] <=> $a['mtime']) ?: strnatcasecmp($a['name'], $b['name']);
         });
 
-        return self::$listImagesCache[$cacheKey] = $items;
+        self::$listImagesCache[$cacheKey] = $items;
+
+        if ($limit > 0) {
+            return array_slice($items, max(0, $offset), $limit);
+        }
+
+        return $items;
     }
 
     /** @param array<int,array<string,mixed>> $items */
