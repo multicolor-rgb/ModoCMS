@@ -1734,5 +1734,8 @@
   "Schema revision %1$d is behind revision %2$d.": "La revisión del esquema %1$d está por detrás de la revisión %2$d.",
   "The schema version could not be read.": "No se pudo leer la versión del esquema.",
   "Restore with the CLI:": "Restaurar con la CLI:",
-  "%d item(s) were skipped because the target slug already exists.": "Se omitieron %d elemento(s) porque el slug de destino ya existe."
+  "%d item(s) were skipped because the target slug already exists.": "Se omitieron %d elemento(s) porque el slug de destino ya existe.",
+  "Test scripts absent": "Sin scripts de prueba",
+  "Test scripts are present. The shipped server rules block them, but remove or rename tests/ on a production site.": "Hay scripts de prueba presentes. Las reglas del servidor incluidas los bloquean, pero en producción elimina o renombra tests/.",
+  "No test scripts are present.": "No hay scripts de prueba."
 }

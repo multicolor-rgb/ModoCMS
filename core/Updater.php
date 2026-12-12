@@ -107,7 +107,9 @@ final class Updater
             'network'   => function_exists('curl_init') || self::urlFopenEnabled(),
             'root'      => self::pathWritable($root),
             'core'      => self::pathWritable($root . '/core'),
+            'api'       => self::pathWritable($root . '/api'),
             'admin'     => self::pathWritable($root . '/admin'),
+            'assets'    => self::pathWritable($root . '/assets'),
             'languages' => self::pathWritable($root . '/languages'),
             'themes'    => self::pathWritable($root . '/themes'),
             'plugins'   => self::pathWritable($root . '/plugins'),
@@ -1192,7 +1194,14 @@ final class Updater
         $appRoot = dirname(__DIR__);
         $removed = 0;
 
-        foreach (['admin', 'api', 'core', 'languages'] as $directory) {
+        $directories = ['admin', 'api', 'core', 'languages'];
+        // A production package no longer ships tests/. Do not touch them in a
+        // git checkout where they are the developer's working files.
+        if (!is_dir($appRoot . '/.git')) {
+            $directories[] = 'tests';
+        }
+
+        foreach ($directories as $directory) {
             $root = $appRoot . '/' . $directory;
             if (!is_dir($root)) {
                 continue;

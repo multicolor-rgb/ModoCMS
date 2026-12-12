@@ -1744,5 +1744,8 @@
   "Schema revision %1$d is behind revision %2$d.": "Schema revision %1$d is behind revision %2$d.",
   "The schema version could not be read.": "The schema version could not be read.",
   "Restore with the CLI:": "Restore with the CLI:",
-  "%d item(s) were skipped because the target slug already exists.": "%d item(s) were skipped because the target slug already exists."
+  "%d item(s) were skipped because the target slug already exists.": "%d item(s) were skipped because the target slug already exists.",
+  "Test scripts absent": "Test scripts absent",
+  "Test scripts are present. The shipped server rules block them, but remove or rename tests/ on a production site.": "Test scripts are present. The shipped server rules block them, but remove or rename tests/ on a production site.",
+  "No test scripts are present.": "No test scripts are present."
 }

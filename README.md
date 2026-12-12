@@ -30,6 +30,7 @@
 | Content API | [docs/en/api.md](docs/en/api.md) | [docs/pl/api.md](docs/pl/api.md) |
 | Personal data and retention | [docs/en/privacy.md](docs/en/privacy.md) | [docs/pl/prywatnosc.md](docs/pl/prywatnosc.md) |
 | Backups and restore | [docs/en/backups.md](docs/en/backups.md) | [docs/pl/kopie-zapasowe.md](docs/pl/kopie-zapasowe.md) |
+| Upgrading from 3.9.x | [docs/en/upgrading.md](docs/en/upgrading.md) | [docs/pl/aktualizacja.md](docs/pl/aktualizacja.md) |
 | Theme Customizer settings | [docs/en/customizer.md](docs/en/customizer.md) | [docs/pl/customizer.md](docs/pl/customizer.md) |
 | Automation and maintenance | [docs/en/automation.md](docs/en/automation.md) | [docs/pl/automatyzacja.md](docs/pl/automatyzacja.md) |
 | Changelog | [CHANGELOG.en.md](CHANGELOG.en.md) | [CHANGELOG.md](CHANGELOG.md) |
@@ -75,6 +76,10 @@
 * **Documentation:** a complete guide to theme settings, field types and the builder on GitHub Pages.
 
 ---
+
+## 🆕 What's new in 4.0.1
+
+* **Safer 3.9.x upgrades:** the updater preflights `assets/` and `api/`, the first request disables the legacy installer and `tests/`, and the server rules block both. The upgrade guide documents permissions, backups and legacy API tokens.
 
 ## 🆕 What's new in 4.0.0
 

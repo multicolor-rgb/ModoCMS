@@ -4,6 +4,15 @@ Wszystkie istotne zmiany w projekcie Modo CMS. Format oparty na
 [Keep a Changelog](https://keepachangelog.com/pl/1.1.0/), wersjonowanie zgodne
 z [Semantic Versioning](https://semver.org/lang/pl/).
 
+## [4.0.1] — 2026-12-12
+
+### Poprawione
+
+- **Aktualizacja z 3.9.x** — updater sprawdza teraz także zapis do `assets/` i `api/`, żeby uniknąć nieudanej podmiany pakietu.
+- **Pozostałości po 3.9** — przy pierwszym żądaniu 4.0.1 zmienia nazwy starego `install.php` na `install.php.disabled` i `tests/` na `tests.disabled` (poza checkoutem gita). `.htaccess` i reguły nginx blokują `/tests/` oraz pliki `*.disabled`.
+- **Site Health** — ostrzeżenie, gdy katalog testów nadal występuje.
+- **Dokumentacja** — dodano instrukcję aktualizacji z 3.9.x, w tym wymagane uprawnienia, kopię zapasową i obsługę starych tokenów API.
+
 ## [4.0.0] — 2026-12-12
 
 ### Bezpieczeństwo

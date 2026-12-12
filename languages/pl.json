@@ -1744,5 +1744,8 @@
   "Schema revision %1$d is behind revision %2$d.": "Wersja schematu %1$d jest starsza niż wersja %2$d.",
   "The schema version could not be read.": "Nie udało się odczytać wersji schematu.",
   "Restore with the CLI:": "Przywróć przez CLI:",
-  "%d item(s) were skipped because the target slug already exists.": "Pominięto %d element(ów), ponieważ slug docelowy już istnieje."
+  "%d item(s) were skipped because the target slug already exists.": "Pominięto %d element(ów), ponieważ slug docelowy już istnieje.",
+  "Test scripts absent": "Brak skryptów testowych",
+  "Test scripts are present. The shipped server rules block them, but remove or rename tests/ on a production site.": "Skrypty testowe są obecne. Dostarczone reguły serwera je blokują, ale na produkcji usuń lub zmień nazwę katalogu tests/.",
+  "No test scripts are present.": "Katalog skryptów testowych nie występuje."
 }

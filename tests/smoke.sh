@@ -38,6 +38,31 @@ if (!in_array("parent_id", $columns, true)) {
 }
 ' "$TMP"
 
+# Simulate the first request after an upgrade: reset the schema revision and
+# verify that the next bootstrap applies the migration chain exactly once.
+php -r '
+chdir($argv[1]);
+require "core/bootstrap.php";
+\Core\Database::getConnection()->exec("PRAGMA user_version = 0");
+' "$TMP"
+php -r '
+chdir($argv[1]);
+require "core/bootstrap.php";
+$db = \Core\Database::getConnection();
+if ((int) $db->query("PRAGMA user_version")->fetchColumn() !== \Core\Database::expectedSchemaVersion()) {
+    fwrite(STDERR, "FAIL: schema version was not migrated\n");
+    exit(1);
+}
+foreach (["pages" => "trash_group", "page_revisions" => "category_ids"] as $table => $column) {
+    $columns = array_column($db->query("PRAGMA table_info({$table})")->fetchAll(), "name");
+    if (!in_array($column, $columns, true)) {
+        fwrite(STDERR, "FAIL: {$table}.{$column} is missing after migration\n");
+        exit(1);
+    }
+}
+echo "OK schema migration\n";
+' "$TMP"
+
 php -S "127.0.0.1:${PORT}" -t "$TMP" "$TMP/tests/router.php" >"$TMP/server.log" 2>&1 &
 SERVER_PID=$!
 
