@@ -815,8 +815,9 @@ final class Database {
             if (isset($ownTransaction) && $ownTransaction && $db->inTransaction()) {
                 $db->rollBack();
             }
-            // A failed one-off migration must not take the site down.
-            Logger::exception($e, 'Could not migrate timestamps to UTC');
+            // Let applySchemaUpdates() roll back and leave the schema version
+            // behind so the migration is retried on the next request.
+            throw $e;
         }
     }
 
