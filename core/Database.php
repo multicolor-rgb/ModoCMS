@@ -637,7 +637,8 @@ final class Database {
                 CREATE INDEX IF NOT EXISTS idx_audit_action ON audit_log(action);
             ");
         } catch (PDOException $e) {
-            // Never block the request on an optional migration failure.
+            // Roll back the whole migration and retry on the next request.
+            throw $e;
         }
 
         // Additive column migrations (idempotent — guarded by a column presence check).
@@ -840,7 +841,9 @@ final class Database {
                 $db->exec("ALTER TABLE {$table} ADD COLUMN {$column} {$definition}");
             }
         } catch (PDOException $e) {
-            // Never block the request on an optional migration failure.
+            // A missing required column would break the application; let the
+            // caller roll back and retry instead of silently continuing.
+            throw $e;
         }
     }
 }
