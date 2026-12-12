@@ -11,6 +11,10 @@ use Core\Security;
 
 Auth::requireCapability('manage_taxonomies');
 
+if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+    \Core\PageCache::purge();
+}
+
 $db = Database::getConnection();
 
 $message = '';

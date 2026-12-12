@@ -310,6 +310,9 @@ if (in_array($pageAction, ['delete', 'restore', 'force_delete'], true)
                 \Core\Audit::log('page.delete', 'page:' . $deleteId);
             }
         }
+        if (class_exists('Core\PageCache')) {
+            \Core\PageCache::purge();
+        }
         if (class_exists('Core\Sitemap')) {
             try { Sitemap::generate(); } catch (\Throwable $e) {}
         }

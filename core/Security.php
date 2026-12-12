@@ -8,24 +8,33 @@ namespace Core;
  * Handles anti-CSRF token generation and validation, input sanitization, and output encoding.
  */
 final class Security {
+    /** Starts the session on first use (anonymous frontend requests are lazy). */
+    private static function ensureSession(): void {
+        if (session_status() === PHP_SESSION_NONE && !headers_sent()) {
+            session_start();
+        }
+    }
+
     /**
      * Generates or retrieves existing session CSRF token.
      */
     public static function generateCsrfToken(): string {
+        self::ensureSession();
         if (empty($_SESSION['csrf_token'])) {
             $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
         }
-        return $_SESSION['csrf_token'];
+        return (string) $_SESSION['csrf_token'];
     }
 
     /**
      * Validates incoming token against stored session token using constant-time comparison.
      */
     public static function verifyCsrfToken(?string $token): bool {
+        self::ensureSession();
         if (empty($_SESSION['csrf_token']) || empty($token)) {
             return false;
         }
-        return hash_equals($_SESSION['csrf_token'], $token);
+        return hash_equals($_SESSION['csrf_token'], (string) $token);
     }
 
     /**

@@ -75,8 +75,27 @@ if ($secureCookieMode === 'always' || ($secureCookieMode === 'auto' && \Core\Con
     ini_set('session.cookie_secure', '1');
 }
 
+// Anonymous frontend GETs do not need a session. Avoiding session_start() on
+// those requests prevents a Set-Cookie header on cached responses and lets the
+// page cache serve a genuinely public response. Anything that needs CSRF or an
+// authenticated identity starts the session explicitly.
+$sessionRequired = PHP_SAPI === 'cli'
+    || (defined('IN_ADMIN') && IN_ADMIN === true)
+    || !in_array(strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET')), ['GET', 'HEAD'], true)
+    || isset($_COOKIE[session_name()])
+    || (defined('MODO_SESSION_REQUIRED') && MODO_SESSION_REQUIRED);
+
 if (session_status() === PHP_SESSION_NONE) {
-    session_start();
+    if ($sessionRequired) {
+        session_start();
+    } else {
+        $_SESSION = [];
+        // Keep headers unsent until the document decides whether it needs a
+        // CSRF token (which starts the session lazily, mid-render).
+        if (PHP_SAPI !== 'cli' && ob_get_level() === 0) {
+            ob_start();
+        }
+    }
 }
 
 spl_autoload_register(function ($class) {
@@ -154,13 +173,8 @@ if (random_int(1, 100) === 1) {
     \Core\Analytics::prune();
 }
 
-// Content-affecting admin writes invalidate the anonymous full-page cache.
-if (defined('IN_ADMIN') && IN_ADMIN === true
-    && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST'
-    && \Core\Auth::check()
-    && class_exists(\Core\PageCache::class)) {
-    \Core\PageCache::purge();
-}
+// Cache invalidation is explicit: only endpoints that actually change content
+// call PageCache::purge(). Autosave and revision snapshots must not clear it.
 
 \Core\I18n::init();
 \Core\PluginLoader::loadActivePlugins();
