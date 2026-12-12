@@ -1729,5 +1729,8 @@
   "A page cannot be moved under itself or one of its descendants.": "Strona nie może zostać przeniesiona pod siebie ani pod własną podstronę.",
   "This document was changed by someone else. Reload the page and apply your changes again.": "Ten dokument został zmieniony przez inną osobę. Odśwież stronę i wprowadź zmiany ponownie.",
   "The document could not be saved. No changes were written; check the error log and try again.": "Nie udało się zapisać dokumentu. Żadne zmiany nie zostały zapisane; sprawdź dziennik błędów i spróbuj ponownie.",
-  "You can only manage files you uploaded.": "Możesz zarządzać tylko plikami, które samodzielnie wgrałeś."
+  "You can only manage files you uploaded.": "Możesz zarządzać tylko plikami, które samodzielnie wgrałeś.",
+  "Current Password": "Aktualne hasło",
+  "Required only when changing your e-mail or password.": "Wymagane tylko przy zmianie adresu e-mail lub hasła.",
+  "Confirm your current password or authentication code to continue.": "Potwierdź aktualne hasło lub kod uwierzytelniający, aby kontynuować."
 }

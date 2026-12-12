@@ -1729,5 +1729,8 @@
   "A page cannot be moved under itself or one of its descendants.": "A page cannot be moved under itself or one of its descendants.",
   "This document was changed by someone else. Reload the page and apply your changes again.": "This document was changed by someone else. Reload the page and apply your changes again.",
   "The document could not be saved. No changes were written; check the error log and try again.": "The document could not be saved. No changes were written; check the error log and try again.",
-  "You can only manage files you uploaded.": "You can only manage files you uploaded."
+  "You can only manage files you uploaded.": "You can only manage files you uploaded.",
+  "Current Password": "Current Password",
+  "Required only when changing your e-mail or password.": "Required only when changing your e-mail or password.",
+  "Confirm your current password or authentication code to continue.": "Confirm your current password or authentication code to continue."
 }

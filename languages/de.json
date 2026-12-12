@@ -1719,5 +1719,8 @@
   "A page cannot be moved under itself or one of its descendants.": "Eine Seite kann nicht unter sich selbst oder eine ihrer Unterseiten verschoben werden.",
   "This document was changed by someone else. Reload the page and apply your changes again.": "Dieses Dokument wurde von jemand anderem geändert. Lade die Seite neu und übernimm deine Änderungen erneut.",
   "The document could not be saved. No changes were written; check the error log and try again.": "Das Dokument konnte nicht gespeichert werden. Es wurden keine Änderungen geschrieben; prüfe das Fehlerprotokoll und versuche es erneut.",
-  "You can only manage files you uploaded.": "Du kannst nur Dateien verwalten, die du selbst hochgeladen hast."
+  "You can only manage files you uploaded.": "Du kannst nur Dateien verwalten, die du selbst hochgeladen hast.",
+  "Current Password": "Aktuelles Passwort",
+  "Required only when changing your e-mail or password.": "Nur erforderlich, wenn du deine E-Mail-Adresse oder dein Passwort änderst.",
+  "Confirm your current password or authentication code to continue.": "Bestätige dein aktuelles Passwort oder deinen Authentifizierungscode, um fortzufahren."
 }
