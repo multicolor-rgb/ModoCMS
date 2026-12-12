@@ -11,6 +11,13 @@ use PDOException;
  * Handles SQLite3 PDO connection, Write-Ahead Logging (WAL) configuration, and schema initialization.
  */
 final class Database {
+    /**
+     * Bump when ensureSchemaAdditions() gains a new structural or data step.
+     * PRAGMA user_version records the last applied schema revision, so an
+     * ordinary request never runs the migration chain again.
+     */
+    private const SCHEMA_VERSION = 1;
+
     private static ?PDO $instance = null;
 
     /**
@@ -39,9 +46,14 @@ final class Database {
 
                 if ($isFirstRun) {
                     self::initSchema(self::$instance);
+                    self::$instance->exec('PRAGMA user_version = ' . self::SCHEMA_VERSION);
                 } else {
-                    // Apply additive migrations (idempotent) to existing databases.
-                    self::ensureSchemaAdditions(self::$instance);
+                    // Apply migrations only when the stored schema version is
+                    // behind the code. This avoids dozens of writes per request.
+                    $schemaVersion = (int) self::$instance->query('PRAGMA user_version')->fetchColumn();
+                    if ($schemaVersion < self::SCHEMA_VERSION) {
+                        self::applySchemaUpdates(self::$instance);
+                    }
                 }
             } catch (PDOException $e) {
                 http_response_code(500);
@@ -49,6 +61,25 @@ final class Database {
             }
         }
         return self::$instance;
+    }
+
+    /**
+     * Runs the migration chain in a single transaction and records the schema
+     * version only after it commits successfully.
+     */
+    private static function applySchemaUpdates(PDO $db): void
+    {
+        try {
+            $db->beginTransaction();
+            self::ensureSchemaAdditions($db);
+            $db->commit();
+            $db->exec('PRAGMA user_version = ' . self::SCHEMA_VERSION);
+        } catch (\Throwable $e) {
+            if ($db->inTransaction()) {
+                $db->rollBack();
+            }
+            Logger::exception($e, 'Database schema migration failed');
+        }
     }
 
     /**
@@ -709,7 +740,10 @@ final class Database {
                 return;
             }
 
-            $db->beginTransaction();
+            $ownTransaction = !$db->inTransaction();
+            if ($ownTransaction) {
+                $db->beginTransaction();
+            }
 
             $rows = $db->query("SELECT id, published_at FROM pages WHERE published_at IS NOT NULL AND published_at <> ''")->fetchAll();
             $update = $db->prepare("UPDATE pages SET published_at = :value WHERE id = :id");
@@ -732,9 +766,11 @@ final class Database {
             $db->prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('timestamps_utc_migrated', '1')")
                 ->execute();
 
-            $db->commit();
+            if ($ownTransaction) {
+                $db->commit();
+            }
         } catch (\Throwable $e) {
-            if ($db->inTransaction()) {
+            if (isset($ownTransaction) && $ownTransaction && $db->inTransaction()) {
                 $db->rollBack();
             }
             // A failed one-off migration must not take the site down.

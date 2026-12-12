@@ -86,25 +86,115 @@ final class Analytics
             return;
         }
 
+        // Never write to SQLite on a frontend request. The visit is appended to
+        // a tiny queue file and flushed by cron (or when the dashboard opens),
+        // so a locked database can never delay a page or a cache hit.
         try {
-            $db = Database::getConnection();
             $ipAddress = (string)($_SERVER['REMOTE_ADDR'] ?? '0.0.0.0');
-            $day = date('Y-m-d');
+            $day = gmdate('Y-m-d');
             $ipHash = hash('sha256', $ipAddress . '|' . $day . '|' . self::salt());
 
-            $stmt = $db->prepare(
-                'INSERT INTO visits (path, ip_hash, user_agent, visited_at)
-                 VALUES (:path, :hash, :agent, :visited_at)'
-            );
-            $stmt->execute([
-                ':path'       => substr($uriPath, 0, 2048),
-                ':hash'       => $ipHash,
-                ':agent'      => substr($userAgent, 0, 255),
-                ':visited_at' => gmdate('Y-m-d H:i:s'),
+            self::enqueue([
+                'path'       => substr($uriPath, 0, 2048),
+                'ip_hash'    => $ipHash,
+                'user_agent' => substr($userAgent, 0, 255),
+                'visited_at' => gmdate('Y-m-d H:i:s'),
             ]);
         } catch (\Throwable $e) {
             // Silent fallback - analytics is optional.
         }
+    }
+
+    private static function queuePath(): string
+    {
+        return dirname(__DIR__) . '/data/analytics-queue.log';
+    }
+
+    /** Appends one visit to the queue without touching the database. */
+    private static function enqueue(array $visit): void
+    {
+        $path = self::queuePath();
+        if (is_file($path) && (int) @filesize($path) > 5 * 1024 * 1024) {
+            return;
+        }
+
+        $line = json_encode($visit, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+        if (is_string($line)) {
+            @file_put_contents($path, $line . "\n", FILE_APPEND | LOCK_EX);
+        }
+    }
+
+    /**
+     * Moves queued visits into SQLite. Called from cron and the admin
+     * dashboard, never from a public frontend request.
+     */
+    public static function flushQueue(int $limit = 1000): int
+    {
+        $path = self::queuePath();
+        if (!is_file($path)) {
+            return 0;
+        }
+
+        $handle = @fopen($path, 'c+');
+        if (!is_resource($handle) || !flock($handle, LOCK_EX)) {
+            if (is_resource($handle)) {
+                fclose($handle);
+            }
+            return 0;
+        }
+
+        $raw = stream_get_contents($handle) ?: '';
+        $lines = array_values(array_filter(array_map('trim', explode("\n", $raw)), static fn(string $line): bool => $line !== ''));
+        if ($lines === []) {
+            ftruncate($handle, 0);
+            flock($handle, LOCK_UN);
+            fclose($handle);
+            return 0;
+        }
+
+        $batch = array_slice($lines, 0, $limit);
+        $rest = array_slice($lines, $limit);
+        ftruncate($handle, 0);
+        rewind($handle);
+        if ($rest !== []) {
+            fwrite($handle, implode("\n", $rest) . "\n");
+        }
+        fflush($handle);
+        flock($handle, LOCK_UN);
+        fclose($handle);
+
+        $inserted = 0;
+        $db = Database::getConnection();
+        $stmt = $db->prepare(
+            'INSERT INTO visits (path, ip_hash, user_agent, visited_at)
+             VALUES (:path, :hash, :agent, :visited_at)'
+        );
+
+        try {
+            $db->beginTransaction();
+            foreach ($batch as $line) {
+                $visit = json_decode($line, true);
+                if (!is_array($visit) || !isset($visit['path'], $visit['ip_hash'])) {
+                    continue;
+                }
+                $stmt->execute([
+                    ':path'       => (string) $visit['path'],
+                    ':hash'       => (string) $visit['ip_hash'],
+                    ':agent'      => (string) ($visit['user_agent'] ?? ''),
+                    ':visited_at' => (string) ($visit['visited_at'] ?? gmdate('Y-m-d H:i:s')),
+                ]);
+                $inserted++;
+            }
+            $db->commit();
+        } catch (\Throwable $e) {
+            if ($db->inTransaction()) {
+                $db->rollBack();
+            }
+            // Put the batch back so a transient lock does not lose visits.
+            @file_put_contents($path, implode("\n", $batch) . "\n", FILE_APPEND | LOCK_EX);
+        }
+
+        return $inserted;
     }
 
     /**

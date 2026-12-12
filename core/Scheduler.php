@@ -63,6 +63,7 @@ final class Scheduler
         try {
             Security::prune();
             Analytics::prune();
+            $result['analytics_flushed'] = Analytics::flushQueue();
             $result['pruned'] = 1;
         } catch (\Throwable $e) {
             $result['errors'][] = 'prune: ' . $e->getMessage();

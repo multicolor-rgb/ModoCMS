@@ -1,6 +1,10 @@
 <?php
 define('IN_ADMIN', true);
 require_once __DIR__ . '/../core/bootstrap.php';
+
+// Fold queued analytics into SQLite while an authenticated admin is around.
+\Core\Analytics::flushQueue();
+
 require_once __DIR__ . '/views/header.php';
 
 use Core\Database;
