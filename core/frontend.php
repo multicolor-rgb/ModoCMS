@@ -151,8 +151,10 @@ function page_title(bool $echo = true): string {
 
 function page_content(bool $echo = true): string {
     $val = ThemeState::$currentPage['content'] ?? '';
+    Hooks::doAction('before_the_content');
     $val = Hooks::applyFilters('the_content', $val);
     if ($echo) echo $val;
+    Hooks::doAction('after_the_content');
     return $val;
 }
 

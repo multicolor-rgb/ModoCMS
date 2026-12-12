@@ -4050,4 +4050,5 @@ if (mediaPickerGrid) {
     })();
 </script>
 
+<?php \Hooks::doAction('admin_page_edit_bottom', $id); ?>
 <?php require_once __DIR__ . '/views/footer.php'; ?>
