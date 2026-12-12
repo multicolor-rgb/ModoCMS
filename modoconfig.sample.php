@@ -90,6 +90,9 @@ return [
     // raises the update-check limit from 60 to 5000 requests per hour. Leave
     // empty to use the public releases feed when the anonymous limit is reached.
     // 'update_github_token' => '',
+    // Optional Ed25519 public key (hex) used to verify SHA256SUMS.sig attached
+    // to a release. When set, updates without a valid signature are refused.
+    // 'update_public_key' => '',
 
     // ----------------------------------------------------------------------
     // Security
@@ -111,4 +114,7 @@ return [
     // direct peer matches, the real client IP is read from X-Forwarded-For and
     // used for the security log and brute-force protection.
     // 'trusted_proxies' => '173.245.48.0/20, 103.21.244.0/22',
+    // Extra browser origins allowed to call the Content API. The site origin is
+    // always allowed; leave empty for a single-domain installation.
+    // 'api_allowed_origins' => 'https://app.example.com, https://admin.example.com',
 ];

@@ -8,6 +8,19 @@ $uploadsCacheDir = $uploadsDir . '/cache';
 $dbFile = $dataDir . '/cms.sqlite';
 $langDir = __DIR__ . '/languages';
 
+// A CSRF token protects the wizard from being completed by a third-party page.
+if (session_status() === PHP_SESSION_NONE) {
+    ini_set('session.cookie_httponly', '1');
+    ini_set('session.use_only_cookies', '1');
+    ini_set('session.cookie_samesite', 'Lax');
+    session_start();
+}
+$installCsrf = (string) ($_SESSION['install_csrf'] ?? '');
+if ($installCsrf === '') {
+    $installCsrf = bin2hex(random_bytes(32));
+    $_SESSION['install_csrf'] = $installCsrf;
+}
+
 // The app creates the database schema (and a default admin) automatically on
 // the first request, so a database file alone does not mean the CMS is set up.
 // Run the wizard unless install.php has actually completed, or the database
@@ -173,9 +186,9 @@ if (empty($availableLangs)) {
         'admin_username' => 'Admin Username',
         'admin_email' => 'Admin Email',
         'admin_password' => 'Admin Password',
-        'password_placeholder' => 'Min. 6 characters',
+        'password_placeholder' => 'Min. 8 characters',
         'complete_install' => 'Complete Installation',
-        'fill_all_fields' => 'Please fill all required fields. Password must be at least 6 characters.',
+        'fill_all_fields' => 'Please fill all required fields. Password must be at least 8 characters.',
         'welcome_page_title' => 'Welcome to your new website',
         'welcome_page_content' => '<p>ModoCMS has been successfully installed and configured.</p>',
         'first_post_title' => 'First Post',
@@ -201,8 +214,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $email = trim($_POST['email'] ?? 'admin@example.com');
     $password = $_POST['password'] ?? '';
 
-    if (empty($siteTitle) || empty($username) || empty($email) || strlen($password) < 6) {
-        $error = $t['fill_all_fields'] ?? 'Please fill all required fields. Password must be at least 6 characters.';
+    if (!hash_equals($installCsrf, (string) ($_POST['csrf_token'] ?? ''))) {
+        $error = 'Invalid security token. Reload the installer and try again.';
+    } elseif (empty($siteTitle) || empty($username) || empty($email) || strlen($password) < 8) {
+        $error = $t['fill_all_fields'] ?? 'Please fill all required fields. Password must be at least 8 characters.';
     } else {
         // Ensure system directories exist
         foreach ([$dataDir, $backupDir, $uploadsDir, $uploadsCacheDir] as $dir) {
@@ -852,6 +867,7 @@ $curT = $translations[$initialLocale] ?? reset($translations);
         <?php endif; ?>
 
         <form method="POST" action="">
+            <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($installCsrf, ENT_QUOTES, 'UTF-8') ?>">
             <div class="form-row">
                 <div class="form-group">
                     <label class="form-label" data-i18n="site_title"><?= htmlspecialchars($curT['site_title'] ?? 'Site Title') ?></label>
@@ -883,7 +899,7 @@ $curT = $translations[$initialLocale] ?? reset($translations);
 
             <div class="form-group">
                 <label class="form-label" data-i18n="admin_password"><?= htmlspecialchars($curT['admin_password'] ?? 'Admin Password') ?></label>
-                <input class="form-control" type="password" id="password_input" name="password" required minlength="6" placeholder="<?= htmlspecialchars($curT['password_placeholder'] ?? 'Min. 6 characters') ?>" autocomplete="new-password">
+                <input class="form-control" type="password" id="password_input" name="password" required minlength="8" placeholder="<?= htmlspecialchars($curT['password_placeholder'] ?? 'Min. 8 characters') ?>" autocomplete="new-password">
             </div>
 
             <button type="submit" class="btn-submit" id="submit_button">

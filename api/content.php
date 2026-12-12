@@ -11,19 +11,29 @@ declare(strict_types=1);
 
 header('Content-Type: application/json; charset=utf-8');
 
-if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'OPTIONS') {
-    header('Access-Control-Allow-Origin: *');
+require_once __DIR__ . '/../core/bootstrap.php';
+
+// CORS is limited to the site origin and explicitly configured integrations.
+// Bearer authentication does not need a wildcard, and a wildcard would let any
+// page on the internet call the API from a visitor's browser.
+$requestOrigin = trim((string) ($_SERVER['HTTP_ORIGIN'] ?? ''));
+$allowedOrigins = array_filter(array_map(
+    static fn (string $origin): string => rtrim(trim($origin), '/'),
+    array_merge([\Core\Router::getSiteOrigin()], \Core\Config::getList('api_allowed_origins'))
+));
+$corsAllowed = $requestOrigin !== '' && in_array(rtrim($requestOrigin, '/'), $allowedOrigins, true);
+
+if ($corsAllowed) {
+    header('Access-Control-Allow-Origin: ' . $requestOrigin);
+    header('Vary: Origin');
     header('Access-Control-Allow-Methods: GET, POST, PUT, PATCH, DELETE, OPTIONS');
     header('Access-Control-Allow-Headers: Authorization, Content-Type');
+}
+
+if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'OPTIONS') {
     http_response_code(204);
     exit;
 }
-
-header('Access-Control-Allow-Origin: *');
-header('Access-Control-Allow-Methods: GET, POST, PUT, PATCH, DELETE, OPTIONS');
-header('Access-Control-Allow-Headers: Authorization, Content-Type');
-
-require_once __DIR__ . '/../core/bootstrap.php';
 
 use Core\Audit;
 use Core\Auth;
