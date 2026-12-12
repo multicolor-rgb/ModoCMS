@@ -270,6 +270,14 @@ if (in_array($pageAction, ['delete', 'restore', 'force_delete'], true)
 
     if ($pageAction === 'restore') {
         Auth::requireCapability('delete_pages');
+        $ownerStmt = $db->prepare("SELECT author_id FROM pages WHERE id = :id AND deleted_at IS NOT NULL LIMIT 1");
+        $ownerStmt->execute([':id' => $delId]);
+        $ownerId = $ownerStmt->fetchColumn();
+        if ($ownerId === false || (!Auth::can('edit_others_pages') && (int) $ownerId !== Auth::id())) {
+            header('Location: pages.php?trash=1&lang=' . urlencode($returnLang) . '&owner_denied=1');
+            exit;
+        }
+
         $groupStmt = $db->prepare("SELECT trash_group FROM pages WHERE id = :id AND deleted_at IS NOT NULL LIMIT 1");
         $groupStmt->execute([':id' => $delId]);
         $group = $groupStmt->fetchColumn();
@@ -388,18 +396,51 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'bulk_
             Auth::requireCapability('manage_pages');
             $newLang = trim((string)($_POST['bulk_lang'] ?? ''));
             if ($newLang !== '' && array_key_exists($newLang, \Core\I18n::getAvailableLanguages())) {
-                $params = $baseParams + [':lang' => $newLang];
-                $stmt = $db->prepare("UPDATE pages SET lang = :lang, updated_at = CURRENT_TIMESTAMP WHERE id IN ($inClause)$ownershipClause");
-                $stmt->execute($params);
-                $affected = $stmt->rowCount();
-                $bulkResult = 'updated';
+                $skipped = 0;
+                try {
+                    $db->beginTransaction();
+                    $rowStmt = $db->prepare("SELECT id, slug, author_id FROM pages WHERE id = :id AND deleted_at IS NULL LIMIT 1");
+                    $updateStmt = $db->prepare("UPDATE pages SET slug = :slug, lang = :lang, updated_at = CURRENT_TIMESTAMP WHERE id = :id");
+                    foreach ($selectedIds as $moveId) {
+                        $rowStmt->execute([':id' => $moveId]);
+                        $row = $rowStmt->fetch();
+                        if (!$row) {
+                            $skipped++;
+                            continue;
+                        }
+                        if (!Auth::can('edit_others_pages') && (int) $row['author_id'] !== Auth::id()) {
+                            $skipped++;
+                            continue;
+                        }
+
+                        // Never silently rename a slug that is already used in
+                        // the target language; report it as skipped instead.
+                        $newSlug = \Core\PageSlug::unique((string) $row['slug'], $newLang, (int) $row['id']);
+                        if ($newSlug !== (string) $row['slug']) {
+                            $skipped++;
+                            continue;
+                        }
+
+                        $updateStmt->execute([':slug' => $newSlug, ':lang' => $newLang, ':id' => (int) $row['id']]);
+                        $affected += $updateStmt->rowCount();
+                    }
+                    $db->commit();
+                    $bulkResult = 'updated';
+                } catch (\Throwable $e) {
+                    if ($db->inTransaction()) {
+                        $db->rollBack();
+                    }
+                    \Core\Logger::exception($e, 'Bulk language change failed');
+                    $bulkResult = 'none';
+                }
             }
         }
     }
 
     header('Location: pages.php?type=' . urlencode($currentType) . '&lang=' . urlencode($currentLang)
         . ($currentPageType > 0 ? '&page_type=' . $currentPageType : '')
-        . ($showTrash ? '&trash=1' : '') . '&bulk=' . urlencode($bulkResult) . '&count=' . (int)$affected);
+        . ($showTrash ? '&trash=1' : '') . '&bulk=' . urlencode($bulkResult) . '&count=' . (int)$affected
+        . '&skipped=' . (int) ($skipped ?? 0));
     exit;
 }
 
