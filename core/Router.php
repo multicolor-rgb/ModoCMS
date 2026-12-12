@@ -193,6 +193,9 @@ final class Router {
 
         header('X-Robots-Tag: noindex, nofollow');
         header('Cache-Control: no-store, private');
+        // The preview deliberately runs in a unique origin: stored scripts may
+        // execute, but they cannot read the admin cookies or touch the panel.
+        header('Content-Security-Policy: sandbox allow-scripts allow-popups allow-forms allow-modals allow-downloads');
 
         \ThemeState::$currentPage = $page;
         \ThemeState::$seoPayload = [
