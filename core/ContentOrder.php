@@ -38,7 +38,13 @@ final class ContentOrder
     public static function postsOrder(string $alias = 'p', string $dateColumn = 'created_at'): string
     {
         $alias = $alias !== '' ? $alias . '.' : '';
-        $dateColumn = str_contains($dateColumn, '.') ? $dateColumn : $alias . $dateColumn;
+        if ($dateColumn === 'created_at') {
+            // Posts are dated by their publication date, falling back to the
+            // creation time for legacy rows.
+            $dateColumn = 'COALESCE(' . $alias . 'published_at, ' . $alias . 'created_at)';
+        } else {
+            $dateColumn = str_contains($dateColumn, '.') ? $dateColumn : $alias . $dateColumn;
+        }
 
         if (self::isEnabled()) {
             return $alias . 'sort_order ASC, ' . $dateColumn . ' DESC, ' . $alias . 'id DESC';
