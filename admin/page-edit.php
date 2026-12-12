@@ -346,6 +346,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $meta_description = trim($_POST['meta_description'] ?? '');
     $tagsInput = trim($_POST['tags'] ?? '');
 
+    // Reject the page itself and any of its descendants as the new parent.
+    // Otherwise a cycle (A -> B -> A) would make every page rendering the
+    // hierarchy hang in an infinite loop.
+    if ($id > 0 && $parentId > 0 && \Core\PageTree::wouldCreateCycle($id, $parentId)) {
+        header('Location: page-edit.php?id=' . $id . '&error=invalid_parent');
+        exit;
+    }
     if ($id > 0 && $parentId === $id) {
         $parentId = 0;
     }
@@ -602,6 +609,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $allLangPages = $db->prepare("SELECT id, parent_id, title, slug FROM pages WHERE type = 'page' AND lang = :lang AND deleted_at IS NULL ORDER BY title ASC");
 $allLangPages->execute([':lang' => $item['lang']]);
 $lookupPages = [];
+$forbiddenParents = $id > 0 ? array_fill_keys(\Core\PageTree::descendantIds($id), true) : [];
 foreach ($allLangPages->fetchAll() as $p) {
     $lookupPages[(int)$p['id']] = $p;
 }
@@ -1241,6 +1249,12 @@ html.cf-gallery-modal-open {
     </div>
 <?php endif; ?>
 
+<?php if (isset($_GET['error']) && $_GET['error'] === 'invalid_parent'): ?>
+    <div class="card" style="border-left: 4px solid var(--danger, #ef4444); background: rgba(239, 68, 68, 0.08); padding: 14px 18px; margin-bottom: 24px; border-radius: var(--radius-sm); color: #f87171; font-weight: 500;">
+        <?= _e('A page cannot be moved under itself or one of its descendants.') ?>
+    </div>
+<?php endif; ?>
+
 <?php if (isset($_GET['slug_adjusted'])): ?>
     <div class="card" style="border-left: 4px solid var(--warning, #f59e0b); background: rgba(245, 158, 11, 0.08); padding: 14px 18px; margin-bottom: 24px; border-radius: var(--radius-sm); color: #fbbf24; font-weight: 500;">
         <?= sprintf(__('The slug was already in use, so it was changed to: %s'), '<code style="font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; color: var(--accent, #60a5fa);">/' . Security::sanitize((string) $item['slug']) . '</code>') ?>
@@ -1530,6 +1544,7 @@ html.cf-gallery-modal-open {
                         <option value="0" data-path="">&mdash; <?= _e('No Parent (Top Level)') ?> &mdash;</option>
                         <?php foreach ($lookupPages as $candId => $candidate): 
                             if ($id > 0 && (int)$candId === $id) continue;
+                            if (isset($forbiddenParents[(int) $candId])) continue;
                             $parentPath = resolveParentPath((int)$candidate['id'], $lookupPages);
                             $isSelected = (int)$item['parent_id'] === (int)$candId;
                         ?>

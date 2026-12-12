@@ -1725,5 +1725,6 @@
   "Update plugin": "Zaktualizuj wtyczkę",
   "Update: %s": "Aktualizacja: %s",
   "Version: %s": "Wersja: %s",
-  "Unblock": "Odblokuj"
+  "Unblock": "Odblokuj",
+  "A page cannot be moved under itself or one of its descendants.": "Strona nie może zostać przeniesiona pod siebie ani pod własną podstronę."
 }

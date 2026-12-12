@@ -138,7 +138,9 @@ final class Redirects
         } else {
             $current = $pageId;
             $guard = 0;
-            while ($current > 0 && isset($lookup[$current]) && $guard++ < 50) {
+            $visited = [];
+            while ($current > 0 && isset($lookup[$current]) && !isset($visited[$current]) && $guard++ < 50) {
+                $visited[$current] = true;
                 if (($lookup[$current]['slug'] ?? '') !== 'home') {
                     array_unshift($segments, (string)$lookup[$current]['slug']);
                 }

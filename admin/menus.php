@@ -111,7 +111,10 @@ function buildPageHierarchyUrl(array $page, array $lookup): string {
 
     $slugs = [$page['slug']];
     $currParent = (int)$page['parent_id'];
-    while ($currParent > 0 && isset($lookup[$currParent])) {
+    $visited = [];
+    $limit = 100;
+    while ($currParent > 0 && isset($lookup[$currParent]) && !isset($visited[$currParent]) && $limit-- > 0) {
+        $visited[$currParent] = true;
         if ($lookup[$currParent]['slug'] !== 'home') {
             array_unshift($slugs, $lookup[$currParent]['slug']);
         }

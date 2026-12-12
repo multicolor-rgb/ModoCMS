@@ -1715,5 +1715,6 @@
   "Unblock a single account or the whole IP address. Unblocking keeps the history below.": "Desbloquea una sola cuenta o toda la dirección IP. El desbloqueo conserva el historial de abajo.",
   "Unblock account": "Desbloquear cuenta",
   "Unblock IP": "Desbloquear IP",
-  "User-Agent": "User-Agent"
+  "User-Agent": "User-Agent",
+  "A page cannot be moved under itself or one of its descendants.": "Una página no se puede mover debajo de sí misma ni de una de sus subpáginas."
 }

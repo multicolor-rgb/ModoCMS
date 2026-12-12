@@ -1725,5 +1725,6 @@
   "Update plugin": "Update plugin",
   "Update: %s": "Update: %s",
   "Version: %s": "Version: %s",
-  "Unblock": "Unblock"
+  "Unblock": "Unblock",
+  "A page cannot be moved under itself or one of its descendants.": "A page cannot be moved under itself or one of its descendants."
 }
