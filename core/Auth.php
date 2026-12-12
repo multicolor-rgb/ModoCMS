@@ -127,6 +127,7 @@ final class Auth {
         if (session_status() === PHP_SESSION_ACTIVE) {
             session_regenerate_id(true);
         }
+        self::$sessionValid = null;
         $_SESSION['user_id'] = (int)$user['id'];
         $_SESSION['user_name'] = $user['username'];
         $_SESSION['user_email'] = $user['email'];
@@ -213,22 +214,36 @@ final class Auth {
         }
         $_SESSION['last_activity'] = $now;
 
-        // Password changes invalidate every session started before the change.
-        if (defined('IN_ADMIN') && IN_ADMIN === true) {
-            try {
-                $stmt = Database::getConnection()->prepare("SELECT password_changed_at FROM users WHERE id = :id LIMIT 1");
-                $stmt->execute([':id' => self::id()]);
-                $changedAt = $stmt->fetchColumn();
-                $authTime = (int)($_SESSION['auth_time'] ?? 0);
-                if (is_string($changedAt) && $changedAt !== '' && strtotime($changedAt) > $authTime) {
-                    self::logout();
-                    self::$sessionValid = false;
-                    return false;
-                }
-            } catch (\Throwable $e) {
-                // Never lock an administrator out because of a transient query error.
-                Logger::exception($e, 'Session password-stamp check failed');
+        // Always resolve the account from the database. A session must stop
+        // working as soon as the account is deleted or demoted, and the role
+        // kept in $_SESSION cannot be trusted for access control.
+        try {
+            $stmt = Database::getConnection()->prepare(
+                "SELECT id, role, password_changed_at, admin_lang, admin_theme
+                 FROM users WHERE id = :id LIMIT 1"
+            );
+            $stmt->execute([':id' => self::id()]);
+            $user = $stmt->fetch();
+
+            if (!$user) {
+                self::logout();
+                return false;
             }
+
+            $_SESSION['user_role'] = (string) $user['role'];
+            $_SESSION['user_admin_lang'] = (string) ($user['admin_lang'] ?? 'en');
+            $_SESSION['user_admin_theme'] = self::normalizeAdminTheme((string) ($user['admin_theme'] ?? 'auto'));
+
+            // Password changes invalidate every session started before the change.
+            $changedAt = $user['password_changed_at'] ?? null;
+            $authTime = (int)($_SESSION['auth_time'] ?? 0);
+            if (is_string($changedAt) && $changedAt !== '' && strtotime($changedAt) > $authTime) {
+                self::logout();
+                return false;
+            }
+        } catch (\Throwable $e) {
+            // Never lock an administrator out because of a transient query error.
+            Logger::exception($e, 'Session account check failed');
         }
 
         self::$sessionValid = true;
