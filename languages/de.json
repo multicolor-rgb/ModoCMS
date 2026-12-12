@@ -1732,5 +1732,6 @@
   "Database schema": "Datenbankschema",
   "Schema revision %d is up to date.": "Schema-Revision %d ist aktuell.",
   "Schema revision %1$d is behind revision %2$d.": "Schema-Revision %1$d ist älter als Revision %2$d.",
-  "The schema version could not be read.": "Die Schema-Version konnte nicht gelesen werden."
+  "The schema version could not be read.": "Die Schema-Version konnte nicht gelesen werden.",
+  "Restore with the CLI:": "Wiederherstellung über die CLI:"
 }

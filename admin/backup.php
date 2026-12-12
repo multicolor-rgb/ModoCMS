@@ -78,6 +78,9 @@ require_once __DIR__ . '/views/header.php';
     <div>
         <h1 class="page-title"><?= _e('Backups & Recovery') ?></h1>
         <p style="color: var(--text-muted); font-size: 13px;"><?= _e('1-Click full exports of your SQLite database and uploaded media assets') ?></p>
+        <p style="color: var(--text-muted); font-size: 12px; margin-top: 6px;">
+            <?= _e('Restore with the CLI:') ?> <code>php tools/modo.php backup:restore &lt;file.zip&gt;</code>
+        </p>
     </div>
 </div>
 

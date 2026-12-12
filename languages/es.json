@@ -1732,5 +1732,6 @@
   "Database schema": "Esquema de la base de datos",
   "Schema revision %d is up to date.": "La revisión del esquema %d está actualizada.",
   "Schema revision %1$d is behind revision %2$d.": "La revisión del esquema %1$d está por detrás de la revisión %2$d.",
-  "The schema version could not be read.": "No se pudo leer la versión del esquema."
+  "The schema version could not be read.": "No se pudo leer la versión del esquema.",
+  "Restore with the CLI:": "Restaurar con la CLI:"
 }

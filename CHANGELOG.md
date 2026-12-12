@@ -4,6 +4,44 @@ Wszystkie istotne zmiany w projekcie Modo CMS. Format oparty na
 [Keep a Changelog](https://keepachangelog.com/pl/1.1.0/), wersjonowanie zgodne
 z [Semantic Versioning](https://semver.org/lang/pl/).
 
+## [4.0.0] — 2026-12-12
+
+### Bezpieczeństwo
+
+- **API bez ścieżki legacy** — token jest akceptowany wyłącznie po porównaniu `hash(raw)` z kolumną `api_token`; sam hash z bazy nie działa już jak token.
+- **Sesje oparte na bazie** — `Auth::check()` pobiera konto i rolę z bazy, więc usunięcie lub degradacja użytkownika działa natychmiast.
+- **Sanityzacja HTML** — nowe uprawnienie `unfiltered_html` (admin i editor); treść, pola własne, API i rewizje autorów przechodzą przez allow-listę DOM.
+- **Publikacja tylko z `publish_pages`** — autosave i przywracanie rewizji nie zmieniają statusu bez tego uprawnienia.
+- **Własność mediów** — role bez `edit_others_pages` nie mogą nadpisać, przenieść ani usunąć cudzego pliku.
+- **Ponowne uwierzytelnienie** — wyłączenie 2FA, zmiana e-maila i generowanie tokenu API wymagają hasła lub kodu TOTP.
+- **Fail-closed aktualizacje** — brak SHA-256 przerywa instalację; opcjonalny podpis Ed25519 (`SHA256SUMS.sig`) jest weryfikowany, gdy ustawiono `update_public_key`.
+- **Instalator** — token CSRF, hasło minimum 8 znaków i poprawione pliki `.htaccess`.
+- **CORS API** — tylko origin strony i domeny z `api_allowed_origins`.
+- **Podgląd szkicu** — dokument działa w sandboxie CSP bez dostępu do ciasteczek panelu.
+- **Nginx** — dokumentacja korzysta z `Setup::webServerRules()`, która blokuje PHP w `plugins/`, `tests/` i `uploads/`.
+
+### Poprawione
+
+- **Strefa czasowa** — `published_at` jest zapisywany w UTC, wyświetlany lokalnie i jednorazowo migrowany; `scheduler_last_run` również używa UTC.
+- **Hierarchia stron** — nie można ustawić potomka jako rodzica; wszystkie pętle po `parent_id` mają zbiór odwiedzonych i limit głębokości.
+- **Transakcje** — zapis dokumentu, tagów, kategorii, pól i rewizji odbywa się w jednej transakcji; ukryte `updated_at` wykrywa konflikt edycji.
+- **Rewizje** — pełny snapshot obejmuje rodzica, typ, kategorie, `published_at` i kolejność; autosave nie gubi tych pól.
+- **Kosz** — kaskadowe usuwanie i przywracanie poddrzewa, wpisy w sitemapie bez niedostępnego przodka, czyszczenie rewizji i menu per język.
+- **Przekierowania** — zmiana sluga strony bloga tworzy 301 dla wszystkich wpisów.
+- **Migracja domeny** — zamienia tylko pełne hosty, pomija `mail_*`, e-maile i podobne domeny, obejmuje rewizje i tabele wtyczek oraz tworzy snapshot przed zmianą.
+- **Kopie zapasowe** — pełne archiwum zawiera konfigurację, motywy, wtyczki i klucze; sprawdzany jest wynik `close()`; doszło przywracanie CLI i retencja.
+- **Cache** — czyszczony tylko przy zmianach treści, klucz ignoruje nieznane parametry, odpowiedzi anonimowe nie wysyłają `Set-Cookie`, liczba plików jest ograniczona.
+- **Motywy** — Bootstrap, ikony i fonty są lokalne; żaden motyw nie ładuje CDN.
+- **Hooki** — `before_the_content`, `after_the_content` i `admin_page_edit_bottom` są wywoływane.
+- **Prywatność** — wspólna, codziennie rotowana sól IP dla analityki, formularzy i zgód; retencja zgłoszeń i logu zgód.
+- **Wydajność panelu** — `getOption()` ma pamięć podręczną, lista treści jest paginowana, biblioteka mediów w edytorze ładuje się przez AJAX, a paginacja motywów jest skrócona.
+
+### Zmienione
+
+- Nowe ustawienia retencji: `backup_retention_days`, `form_retention_days`, `consent_retention_days`.
+- `core/Version.php` = `4.0.0`; schemat bazy ma wersję 3 (`PRAGMA user_version`).
+- Testy regresji S1–S5 i BF-01–BF-09 działają w `tests/smoke.sh` i CI.
+
 ## [3.9.0] — 2026-12-11
 
 ### Dodane
