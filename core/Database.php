@@ -23,6 +23,12 @@ final class Database {
     /**
      * Retrieves the shared PDO database instance (Singleton pattern).
      */
+    /** Releases the PDO handle (used before replacing the SQLite file). */
+    public static function close(): void
+    {
+        self::$instance = null;
+    }
+
     public static function getConnection(): PDO {
         if (self::$instance === null) {
             $dataDir = __DIR__ . '/../data';
@@ -389,6 +395,7 @@ final class Database {
             'audit_retention_days' => '365',
             'api_token_lifetime_days' => '0',
             'trash_retention_days' => '30',
+            'backup_retention_days' => '30',
             'cache_enabled' => '0',
             'cache_ttl' => '3600',
             'webp_enabled' => '0',
@@ -703,6 +710,7 @@ final class Database {
                 'audit_retention_days' => '365',
                 'api_token_lifetime_days' => '0',
                 'trash_retention_days' => '30',
+                'backup_retention_days' => '30',
                 'cache_enabled' => '0',
                 'cache_ttl' => '3600',
                 'webp_enabled' => '0',

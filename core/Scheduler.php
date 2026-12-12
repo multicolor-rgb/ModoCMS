@@ -78,6 +78,13 @@ final class Scheduler
         }
 
         try {
+            $result['backups'] = Backup::prune();
+        } catch (\Throwable $e) {
+            $result['errors'][] = 'backups: ' . $e->getMessage();
+            Logger::exception($e, 'Cron backup retention failed');
+        }
+
+        try {
             $lastRun = (string)Router::getOption('scheduler_last_run', '');
             $stmt = Database::getConnection()->prepare("
                 SELECT COUNT(*) FROM pages
