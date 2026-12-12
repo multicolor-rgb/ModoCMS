@@ -410,6 +410,8 @@ try {
         }
         $slug = PageSlug::unique($slug !== '' ? $slug : 'entry', $lang);
 
+        $db->beginTransaction();
+        try {
         $stmt = $db->prepare("
             INSERT INTO pages (
                 title, slug, content, type, page_type_id, status, lang,
@@ -442,6 +444,14 @@ try {
             PageTypes::applyDefaults($newId, $pageTypeId);
         }
         apiSaveMeta($newId, apiMetaRows($input, $role));
+        $db->commit();
+        } catch (\Throwable $e) {
+            if ($db->inTransaction()) {
+                $db->rollBack();
+            }
+            Logger::exception($e, 'API create failed');
+            apiError(500, 'Could not create the entry.');
+        }
 
         $page = apiFetchPage($newId) ?: [];
         $createdPageType = $pageTypeId > 0 ? PageTypes::find($pageTypeId) : null;
@@ -479,6 +489,12 @@ try {
             apiError(403, 'You can only edit your own entries.');
         }
 
+        if (isset($input['updated_at'])
+            && (string) $input['updated_at'] !== ''
+            && (string) $input['updated_at'] !== (string) ($existing['updated_at'] ?? '')) {
+            apiError(409, 'This entry was changed by someone else. Fetch it again and retry.');
+        }
+
         $status = array_key_exists('status', $input)
             ? (in_array($input['status'], ['published', 'draft'], true) ? (string)$input['status'] : (string)$existing['status'])
             : (string)$existing['status'];
@@ -512,6 +528,8 @@ try {
             $content = HtmlSanitizer::sanitize($content);
         }
 
+        $db->beginTransaction();
+        try {
         $update = $db->prepare("
             UPDATE pages SET
                 title = :title,
@@ -542,6 +560,14 @@ try {
         ]);
 
         apiSaveMeta($id, apiMetaRows($input, $role));
+        $db->commit();
+        } catch (\Throwable $e) {
+            if ($db->inTransaction()) {
+                $db->rollBack();
+            }
+            Logger::exception($e, 'API update failed');
+            apiError(500, 'Could not update the entry.');
+        }
 
         Audit::log('api.content.update', 'page:' . $id, ['status' => $status]);
         apiPurgeCaches();

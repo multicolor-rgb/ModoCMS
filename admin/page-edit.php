@@ -315,6 +315,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         Auth::requireCapability('create_pages');
     }
 
+    // Optimistic concurrency check: the hidden field carries the row version
+    // that was rendered. A stale value means somebody else saved in between.
+    if ($id > 0 && isset($_POST['updated_at']) && !empty($existing['updated_at'])) {
+        $postedVersion = trim((string) $_POST['updated_at']);
+        if ($postedVersion !== '' && $postedVersion !== (string) $existing['updated_at']) {
+            header('Location: page-edit.php?id=' . $id . '&error=edit_conflict');
+            exit;
+        }
+    }
+
     $canUnfilteredHtml = Auth::can('unfiltered_html');
     $title = trim($_POST['title'] ?? '');
     $slug = trim($_POST['slug'] ?? '');
@@ -380,6 +390,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $descendantOldPaths[$childId] = \Core\Redirects::publicPathFromLookup($childId, $lookupBefore);
         }
     }
+
+    try {
+        $db->beginTransaction();
 
     // Capture the previous version of an existing document before it is
     // overwritten, so the edit can always be rolled back from the revisions panel.
@@ -566,6 +579,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         || (!$isNewDocument && (string) ($_POST['apply_type_defaults'] ?? '0') === '1')
     )) {
         PageTypes::applyDefaults($id, $pageTypeId);
+    }
+
+        $db->commit();
+    } catch (\Throwable $e) {
+        if ($db->inTransaction()) {
+            $db->rollBack();
+        }
+        \Core\Logger::exception($e, 'Could not save the document');
+        $target = $isNewDocument
+            ? 'pages.php?error=save_failed'
+            : 'page-edit.php?id=' . $id . '&error=save_failed';
+        header('Location: ' . $target);
+        exit;
     }
 
     // Automatic permanent redirects when the slug or parent hierarchy changed.
@@ -1256,6 +1282,18 @@ html.cf-gallery-modal-open {
     </div>
 <?php endif; ?>
 
+<?php if (isset($_GET['error']) && $_GET['error'] === 'edit_conflict'): ?>
+    <div class="card" style="border-left: 4px solid var(--danger, #ef4444); background: rgba(239, 68, 68, 0.08); padding: 14px 18px; margin-bottom: 24px; border-radius: var(--radius-sm); color: #f87171; font-weight: 500;">
+        <?= _e('This document was changed by someone else. Reload the page and apply your changes again.') ?>
+    </div>
+<?php endif; ?>
+
+<?php if (isset($_GET['error']) && $_GET['error'] === 'save_failed'): ?>
+    <div class="card" style="border-left: 4px solid var(--danger, #ef4444); background: rgba(239, 68, 68, 0.08); padding: 14px 18px; margin-bottom: 24px; border-radius: var(--radius-sm); color: #f87171; font-weight: 500;">
+        <?= _e('The document could not be saved. No changes were written; check the error log and try again.') ?>
+    </div>
+<?php endif; ?>
+
 <?php if (isset($_GET['error']) && $_GET['error'] === 'invalid_parent'): ?>
     <div class="card" style="border-left: 4px solid var(--danger, #ef4444); background: rgba(239, 68, 68, 0.08); padding: 14px 18px; margin-bottom: 24px; border-radius: var(--radius-sm); color: #f87171; font-weight: 500;">
         <?= _e('A page cannot be moved under itself or one of its descendants.') ?>
@@ -1276,6 +1314,7 @@ html.cf-gallery-modal-open {
 
 <form method="POST" action="">
     <input type="hidden" name="csrf_token" value="<?= Security::generateCsrfToken() ?>">
+    <input type="hidden" name="updated_at" value="<?= Security::sanitize((string) ($item['updated_at'] ?? '')) ?>">
     <input type="hidden" name="cf_initialized" id="cf-initialized" value="0">
     <input type="hidden" name="apply_type_defaults" id="apply-type-defaults" value="0">
 

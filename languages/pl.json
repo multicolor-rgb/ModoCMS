@@ -1726,5 +1726,7 @@
   "Update: %s": "Aktualizacja: %s",
   "Version: %s": "Wersja: %s",
   "Unblock": "Odblokuj",
-  "A page cannot be moved under itself or one of its descendants.": "Strona nie może zostać przeniesiona pod siebie ani pod własną podstronę."
+  "A page cannot be moved under itself or one of its descendants.": "Strona nie może zostać przeniesiona pod siebie ani pod własną podstronę.",
+  "This document was changed by someone else. Reload the page and apply your changes again.": "Ten dokument został zmieniony przez inną osobę. Odśwież stronę i wprowadź zmiany ponownie.",
+  "The document could not be saved. No changes were written; check the error log and try again.": "Nie udało się zapisać dokumentu. Żadne zmiany nie zostały zapisane; sprawdź dziennik błędów i spróbuj ponownie."
 }
