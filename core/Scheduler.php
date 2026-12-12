@@ -107,7 +107,7 @@ final class Scheduler
         try {
             Database::getConnection()
                 ->prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('scheduler_last_run', :value)")
-                ->execute([':value' => date('Y-m-d H:i:s')]);
+                ->execute([':value' => Time::nowUtc()]);
         } catch (\Throwable $e) {
             // Non-fatal.
         }
@@ -122,7 +122,7 @@ final class Scheduler
     public static function purgeTrash(): int
     {
         $days = max(1, (int)Router::getOption('trash_retention_days', '30'));
-        $cutoff = date('Y-m-d H:i:s', time() - ($days * 86400));
+        $cutoff = gmdate('Y-m-d H:i:s', time() - ($days * 86400));
         $db = Database::getConnection();
 
         $stmt = $db->prepare("SELECT id FROM pages WHERE deleted_at IS NOT NULL AND deleted_at < :cutoff");

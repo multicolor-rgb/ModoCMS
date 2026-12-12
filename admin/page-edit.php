@@ -12,6 +12,7 @@ use Core\PageTypes;
 use Core\Preview;
 use Core\Router;
 use Core\Sitemap;
+use Core\Time;
 
 Auth::requireCapability('manage_pages');
 
@@ -331,12 +332,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         Auth::requireCapability('publish_pages');
     }
 
-    $publishedAtInput = trim((string)($_POST['published_at'] ?? ''));
-    $publishedAt = null;
-    if ($publishedAtInput !== '') {
-        $publishedTimestamp = strtotime($publishedAtInput);
-        $publishedAt = $publishedTimestamp !== false ? date('Y-m-d H:i:s', $publishedTimestamp) : null;
-    }
+    // The form shows the site timezone; the database always stores UTC.
+    $publishedAt = Time::localInputToUtc((string) ($_POST['published_at'] ?? ''));
 
     $lang = trim($_POST['lang'] ?? I18n::getDefaultLocale());
     $parentId = ($type === 'page') ? (int)($_POST['parent_id'] ?? 0) : 0;
@@ -1506,7 +1503,7 @@ html.cf-gallery-modal-open {
                 <div class="form-group" style="margin-bottom: 14px;">
                     <label class="form-label" for="published_at" style="font-size: 12px; font-weight: 600;"><?= _e('Publish Date') ?></label>
                     <input class="form-control" type="datetime-local" name="published_at" id="published_at"
-                           value="<?= htmlspecialchars(!empty($item['published_at']) ? date('Y-m-d\TH:i', strtotime((string)$item['published_at'])) : '', ENT_QUOTES, 'UTF-8') ?>">
+                           value="<?= htmlspecialchars(Time::utcToLocalInput((string) ($item['published_at'] ?? '')), ENT_QUOTES, 'UTF-8') ?>">
                     <small style="font-size: 11px; color: var(--text-muted); display: block; margin-top: 4px;">
                         <?= _e('Optional. A future date schedules the entry; leave empty to publish immediately.') ?>
                     </small>

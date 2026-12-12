@@ -35,6 +35,7 @@ use Core\PageSlug;
 use Core\PageTypes;
 use Core\Security;
 use Core\Sitemap;
+use Core\Time;
 
 /** Sends a JSON response and stops the request. */
 function apiRespond(int $status, array $payload): void
@@ -390,11 +391,8 @@ try {
             }
         }
 
-        $publishedAt = null;
-        if (!empty($input['published_at'])) {
-            $timestamp = strtotime((string)$input['published_at']);
-            $publishedAt = $timestamp !== false ? date('Y-m-d H:i:s', $timestamp) : null;
-        }
+        // API timestamps are UTC unless the caller supplies an explicit offset.
+        $publishedAt = Time::apiInputToUtc(isset($input['published_at']) ? (string) $input['published_at'] : null);
 
         $slug = trim((string)($input['slug'] ?? ''));
         if ($slug === '') {
@@ -494,9 +492,7 @@ try {
 
         $publishedAt = $existing['published_at'] ?? null;
         if (array_key_exists('published_at', $input)) {
-            $publishedAt = $input['published_at'] === null || $input['published_at'] === ''
-                ? null
-                : (strtotime((string)$input['published_at']) !== false ? date('Y-m-d H:i:s', strtotime((string)$input['published_at'])) : null);
+            $publishedAt = Time::apiInputToUtc(isset($input['published_at']) ? (string) $input['published_at'] : null);
         }
 
         $update = $db->prepare("

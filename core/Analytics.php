@@ -100,7 +100,7 @@ final class Analytics
                 ':path'       => substr($uriPath, 0, 2048),
                 ':hash'       => $ipHash,
                 ':agent'      => substr($userAgent, 0, 255),
-                ':visited_at' => date('Y-m-d H:i:s'),
+                ':visited_at' => gmdate('Y-m-d H:i:s'),
             ]);
         } catch (\Throwable $e) {
             // Silent fallback - analytics is optional.

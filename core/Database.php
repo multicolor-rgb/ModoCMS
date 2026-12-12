@@ -631,6 +631,10 @@ final class Database {
             // Optional — ignore.
         }
 
+        // Older versions stored published_at in the site timezone while SQLite
+        // compares it with UTC. Shift those values exactly once.
+        self::migrateTimestampsToUtc($db);
+
         // Seed newly introduced settings on databases created by older versions.
         try {
             $seed = [
@@ -687,6 +691,54 @@ final class Database {
             }
         } catch (PDOException $e) {
             // Optional — ignore.
+        }
+    }
+
+    /**
+     * One-time conversion of legacy local-time timestamps to UTC.
+     *
+     * publish_at and scheduler_last_run used to be written with PHP's date(),
+     * which uses the configured site timezone. The comparison queries in
+     * SQLite use datetime('now') in UTC, so the two clocks differed.
+     */
+    private static function migrateTimestampsToUtc(PDO $db): void
+    {
+        try {
+            $flag = $db->query("SELECT value FROM settings WHERE key = 'timestamps_utc_migrated' LIMIT 1")->fetchColumn();
+            if ($flag !== false && $flag !== '') {
+                return;
+            }
+
+            $db->beginTransaction();
+
+            $rows = $db->query("SELECT id, published_at FROM pages WHERE published_at IS NOT NULL AND published_at <> ''")->fetchAll();
+            $update = $db->prepare("UPDATE pages SET published_at = :value WHERE id = :id");
+            foreach ($rows as $row) {
+                $utc = Time::localDbValueToUtc((string) $row['published_at']);
+                if ($utc !== null && $utc !== (string) $row['published_at']) {
+                    $update->execute([':value' => $utc, ':id' => (int) $row['id']]);
+                }
+            }
+
+            $lastRun = $db->query("SELECT value FROM settings WHERE key = 'scheduler_last_run' LIMIT 1")->fetchColumn();
+            if (is_string($lastRun) && $lastRun !== '') {
+                $utc = Time::localDbValueToUtc($lastRun);
+                if ($utc !== null) {
+                    $db->prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('scheduler_last_run', :value)")
+                        ->execute([':value' => $utc]);
+                }
+            }
+
+            $db->prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('timestamps_utc_migrated', '1')")
+                ->execute();
+
+            $db->commit();
+        } catch (\Throwable $e) {
+            if ($db->inTransaction()) {
+                $db->rollBack();
+            }
+            // A failed one-off migration must not take the site down.
+            Logger::exception($e, 'Could not migrate timestamps to UTC');
         }
     }
 
