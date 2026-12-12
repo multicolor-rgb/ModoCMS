@@ -162,6 +162,9 @@ if (PHP_SAPI !== 'cli'
     exit;
 }
 
+// One-time cleanup for sites upgraded from 3.x (legacy installer and tests/).
+\Core\UpgradeCleanup::maybeRun();
+
 // Emit hardening HTTP security headers (Settings → Security).
 \Core\Security::sendHeaders();
 

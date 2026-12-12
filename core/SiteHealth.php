@@ -52,6 +52,17 @@ final class SiteHealth
             ''
         );
 
+        $testsPresent = is_dir(dirname(__DIR__) . '/tests');
+        $rows[] = self::row(
+            'tests',
+            __('Test scripts absent'),
+            $testsPresent ? 'warning' : 'ok',
+            $testsPresent
+                ? __('Test scripts are present. The shipped server rules block them, but remove or rename tests/ on a production site.')
+                : __('No test scripts are present.'),
+            ''
+        );
+
         $writable = is_writable(dirname(__DIR__) . '/data') && is_writable(dirname(__DIR__) . '/uploads');
         $rows[] = self::row(
             'permissions',

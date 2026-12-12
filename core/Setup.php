@@ -707,7 +707,9 @@ final class Setup {
 
 # 1. Never serve these directories or files directly
 location ~ ^/(data|languages|core)/  { deny all; }
+location ~ ^/tests(/|$)             { deny all; }
 location ~ ^/(plugins|tests)/.*\.php$ { deny all; }
+location ~ \.disabled$              { deny all; }
 location ~ ^/uploads/cache/         { deny all; }
 location ~ /\.(?!well-known)        { deny all; }
 location ~* \.(sqlite3?|db|sql|log|ini|lock|bak|orig|old|dist)$ { deny all; }

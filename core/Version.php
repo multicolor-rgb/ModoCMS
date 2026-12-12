@@ -14,7 +14,7 @@ namespace Core;
 final class Version
 {
     /** Currently installed application version. */
-    public const CURRENT = '4.0.0';
+    public const CURRENT = '4.0.1';
 
     public static function current(): string
     {

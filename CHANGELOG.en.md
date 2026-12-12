@@ -4,6 +4,15 @@ All notable changes to Modo CMS. Format based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning follows
 [Semantic Versioning](https://semver.org/).
 
+## [4.0.1] — 2026-12-12
+
+### Fixed
+
+- **Updating from 3.9.x** — the updater now checks write access to `assets/` and `api/` as well, avoiding a failed package replacement.
+- **3.9 leftovers** — on the first request 4.0.1 renames the old `install.php` to `install.php.disabled` and `tests/` to `tests.disabled` (outside a git checkout). `.htaccess` and the nginx rules deny `/tests/` and `*.disabled`.
+- **Site Health** — a warning is shown while a tests directory still exists.
+- **Documentation** — added the 3.9.x upgrade guide with permissions, backups and legacy API token handling.
+
 ## [4.0.0] — 2026-12-12
 
 ### Security

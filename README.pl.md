@@ -30,6 +30,7 @@
 | API treści | [docs/en/api.md](docs/en/api.md) | [docs/pl/api.md](docs/pl/api.md) |
 | Dane osobowe i retencja | [docs/en/privacy.md](docs/en/privacy.md) | [docs/pl/prywatnosc.md](docs/pl/prywatnosc.md) |
 | Kopie zapasowe i przywracanie | [docs/en/backups.md](docs/en/backups.md) | [docs/pl/kopie-zapasowe.md](docs/pl/kopie-zapasowe.md) |
+| Aktualizacja z 3.9.x | [docs/en/upgrading.md](docs/en/upgrading.md) | [docs/pl/aktualizacja.md](docs/pl/aktualizacja.md) |
 | Ustawienia motywu (Customizer) | [docs/en/customizer.md](docs/en/customizer.md) | [docs/pl/customizer.md](docs/pl/customizer.md) |
 | Automatyzacja i konserwacja | [docs/en/automation.md](docs/en/automation.md) | [docs/pl/automatyzacja.md](docs/pl/automatyzacja.md) |
 | Changelog | [CHANGELOG.en.md](CHANGELOG.en.md) | [CHANGELOG.md](CHANGELOG.md) |
@@ -75,6 +76,10 @@
 * **Dokumentacja:** pełny przewodnik po ustawieniach motywu, typach pól i builderze na GitHub Pages.
 
 ---
+
+## 🆕 Co nowego w 4.0.1
+
+* **Bezpieczniejsza aktualizacja z 3.9.x:** updater sprawdza `assets/` i `api/`, pierwsze żądanie wyłącza stary instalator i `tests/`, a reguły serwera blokują oba. Przewodnik opisuje uprawnienia, kopie zapasowe i stare tokeny API.
 
 ## 🆕 Co nowego w 4.0.0
 

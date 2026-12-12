@@ -58,6 +58,10 @@ DirectoryIndex index.php
 # ---------------------------------------------------------------------------
 RedirectMatch 403 ^.*/data/.*$
 RedirectMatch 403 ^.*/languages/.*$
+# Test scripts are not part of a release and must never be executable over HTTP.
+RedirectMatch 403 ^.*/tests(/.*)?$
+# Disabled installers and other renamed runtime files.
+RedirectMatch 403 ^.*\.disabled$
 RedirectMatch 403 ^.*/\.git(/.*)?$
 RedirectMatch 403 ^.*/\.svn(/.*)?$
 RedirectMatch 403 ^.*/\.hg(/.*)?$
