@@ -72,20 +72,6 @@ function apiAuthenticate(): array
     $stmt->execute([':token' => $tokenHash]);
     $user = $stmt->fetch();
 
-    // Backwards compatibility: tokens generated before 3.0.9 were stored in
-    // plaintext. Upgrade them transparently on first use.
-    if (!$user) {
-        $legacy = $db->prepare("SELECT id, username, role, api_token, api_token_expires FROM users WHERE api_token = :token LIMIT 1");
-        $legacy->execute([':token' => $rawToken]);
-        $user = $legacy->fetch();
-
-        if ($user) {
-            $db->prepare("UPDATE users SET api_token = :hash WHERE id = :id")
-                ->execute([':hash' => $tokenHash, ':id' => (int)$user['id']]);
-            $user['api_token'] = $tokenHash;
-        }
-    }
-
     if (!$user) {
         apiError(401, 'Invalid API token.');
     }
