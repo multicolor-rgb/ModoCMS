@@ -13,6 +13,10 @@ z [Semantic Versioning](https://semver.org/lang/pl/).
 - **Site Health** — ostrzeżenie, gdy katalog testów nadal występuje.
 - **Dokumentacja** — dodano instrukcję aktualizacji z 3.9.x, w tym wymagane uprawnienia, kopię zapasową i obsługę starych tokenów API.
 
+### Podziękowania
+
+- Audyt wersji 3.9.0, ustalenia i propozycje poprawek przygotował [@hawrylewicz](https://github.com/hawrylewicz). Dziękujemy za pomoc i szczegółowe sugestie, które ukształtowały wydania 4.0.0 i 4.0.1.
+
 ## [4.0.0] — 2026-12-12
 
 ### Bezpieczeństwo

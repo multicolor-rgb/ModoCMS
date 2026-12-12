@@ -13,6 +13,10 @@ All notable changes to Modo CMS. Format based on
 - **Site Health** — a warning is shown while a tests directory still exists.
 - **Documentation** — added the 3.9.x upgrade guide with permissions, backups and legacy API token handling.
 
+### Acknowledgements
+
+- The 3.9.0 audit, findings and suggested fixes were prepared by [@hawrylewicz](https://github.com/hawrylewicz). Thank you for the help and detailed suggestions that shaped releases 4.0.0 and 4.0.1.
+
 ## [4.0.0] — 2026-12-12
 
 ### Security
