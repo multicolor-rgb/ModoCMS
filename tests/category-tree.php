@@ -1,6 +1,11 @@
 <?php
 declare(strict_types=1);
 
+if (PHP_SAPI !== 'cli') {
+    http_response_code(403);
+    exit;
+}
+
 /**
  * Lightweight regression test for Core\CategoryTree. It uses synthetic rows,
  * so it does not touch data/cms.sqlite.

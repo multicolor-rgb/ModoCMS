@@ -1,6 +1,11 @@
 <?php
 declare(strict_types=1);
 
+if (PHP_SAPI !== 'cli') {
+    http_response_code(403);
+    exit;
+}
+
 require __DIR__ . '/../core/Version.php';
 require __DIR__ . '/../core/PluginCatalog.php';
 require __DIR__ . '/../core/PluginInstaller.php';
