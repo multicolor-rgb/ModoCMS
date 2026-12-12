@@ -55,6 +55,7 @@ function mediaErrorKey(string $error, bool $file = false): string
         'exists'    => 'folder_exists',
         'not_empty' => 'folder_not_empty',
         'missing'   => $file ? 'file_missing' : 'folder_missing',
+        'forbidden' => 'forbidden',
         'failed'    => $file ? 'delete_failed' : 'operation_failed',
         default     => 'operation_failed',
     };
@@ -89,6 +90,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['media_action']) && is
             break;
 
         case 'rename_folder':
+            if (!MediaLibrary::canManageFolder(mediaPostString('old_folder'))) {
+                mediaRedirect($returnFolder, 'forbidden', true, $returnPage);
+            }
             $result = MediaLibrary::renameFolder(
                 mediaPostString('old_folder'),
                 mediaPostString('folder_name')
@@ -101,6 +105,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['media_action']) && is
 
         case 'delete_folder':
             $folderName = mediaPostString('folder_name');
+            if (!MediaLibrary::canManageFolder($folderName)) {
+                mediaRedirect($returnFolder, 'forbidden', true, $returnPage);
+            }
             $result = MediaLibrary::deleteFolder($folderName);
             if (!empty($result['ok'])) {
                 // Never redirect back into a folder that no longer exists.
@@ -344,6 +351,7 @@ $flashErrors = [
     'folder_not_empty' => __('Folder is not empty. Move its files first.'),
     'folder_missing'   => __('Folder not found.'),
     'file_missing'     => __('File not found.'),
+    'forbidden'        => __('You can only manage files you uploaded.'),
     'move_partial'     => __('Some files could not be moved.'),
     'move_failed'      => __('Could not move the selected files.'),
     'delete_failed'    => __('Could not delete the selected files.'),

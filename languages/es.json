@@ -1718,5 +1718,6 @@
   "User-Agent": "User-Agent",
   "A page cannot be moved under itself or one of its descendants.": "Una página no se puede mover debajo de sí misma ni de una de sus subpáginas.",
   "This document was changed by someone else. Reload the page and apply your changes again.": "Otra persona ha modificado este documento. Recarga la página y vuelve a aplicar tus cambios.",
-  "The document could not be saved. No changes were written; check the error log and try again.": "No se pudo guardar el documento. No se escribió ningún cambio; revisa el registro de errores e inténtalo de nuevo."
+  "The document could not be saved. No changes were written; check the error log and try again.": "No se pudo guardar el documento. No se escribió ningún cambio; revisa el registro de errores e inténtalo de nuevo.",
+  "You can only manage files you uploaded.": "Solo puedes gestionar los archivos que has subido tú."
 }

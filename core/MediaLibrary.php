@@ -372,6 +372,7 @@ final class MediaLibrary
             array_map(static fn ($path): string => trim((string) $path), $paths),
             static fn (string $path): bool => $path !== ''
         )));
+        $paths = array_values(array_filter($paths, static fn (string $path): bool => self::canManageStoredPath($path)));
         if ($paths === [] || ($alt === null && $caption === null)) {
             return 0;
         }
@@ -624,6 +625,10 @@ final class MediaLibrary
      */
     public static function moveFile(string $storedPath, ?string $targetFolder): array
     {
+        if (!self::canManageStoredPath($storedPath)) {
+            return ['ok' => false, 'error' => 'forbidden'];
+        }
+
         $source = self::absoluteFromStoredPath($storedPath);
         if ($source === null) {
             return ['ok' => false, 'error' => 'missing'];
@@ -748,6 +753,10 @@ final class MediaLibrary
     /** @return array{ok:bool,error?:string} */
     public static function deleteFile(string $storedPath): array
     {
+        if (!self::canManageStoredPath($storedPath)) {
+            return ['ok' => false, 'error' => 'forbidden'];
+        }
+
         $result = self::deleteFileInternal($storedPath);
         self::purgeCache();
 
@@ -767,6 +776,10 @@ final class MediaLibrary
 
         foreach ($paths as $path) {
             if (!is_string($path) || $path === '') {
+                continue;
+            }
+            if (!self::canManageStoredPath($path)) {
+                $failed++;
                 continue;
             }
             $result = self::deleteFileInternal($path);
@@ -843,6 +856,69 @@ final class MediaLibrary
     }
 
     /**
+     * Whether the current user may modify this stored file.
+     *
+     * Roles without edit_others_pages only own the rows they uploaded. Files
+     * that have no database owner are treated as privileged-only.
+     */
+    public static function canManageStoredPath(string $storedPath, ?int $userId = null): bool
+    {
+        if ($storedPath === '') {
+            return false;
+        }
+
+        if (Auth::can('edit_others_pages')) {
+            return true;
+        }
+
+        $userId = $userId ?? Auth::id();
+        if ($userId <= 0) {
+            return false;
+        }
+
+        try {
+            $stmt = Database::getConnection()->prepare("SELECT user_id FROM media WHERE filepath = :path LIMIT 1");
+            $stmt->execute([':path' => $storedPath]);
+            $owner = $stmt->fetchColumn();
+        } catch (\Throwable $e) {
+            Logger::exception($e, 'Could not resolve the media owner');
+            return false;
+        }
+
+        return $owner !== false && (int) $owner === $userId;
+    }
+
+    /** Whether the current user may rename or delete a whole folder. */
+    public static function canManageFolder(string $folder): bool
+    {
+        if (Auth::can('edit_others_pages')) {
+            return true;
+        }
+
+        $folder = trim($folder, '/');
+        if ($folder === '') {
+            return Auth::can('edit_others_pages');
+        }
+
+        try {
+            $stmt = Database::getConnection()->prepare("
+                SELECT COUNT(*) FROM media
+                WHERE user_id IS NOT NULL AND user_id <> :uid
+                  AND (filepath = :exact OR substr(filepath, 1, length(:prefix)) = :prefix)
+            ");
+            $stmt->execute([
+                ':uid'    => Auth::id(),
+                ':exact'  => $folder,
+                ':prefix' => $folder . '/',
+            ]);
+            return (int) $stmt->fetchColumn() === 0;
+        } catch (\Throwable $e) {
+            Logger::exception($e, 'Could not check folder ownership');
+            return false;
+        }
+    }
+
+    /**
      * Saves a browser-edited image over an existing upload, or next to it.
      *
      * @return array{ok:bool,error?:string,path?:string,url?:string,filename?:string}
@@ -862,6 +938,10 @@ final class MediaLibrary
         $sourceStored = self::storedPathFromAbsolute($source);
         if ($sourceStored === null) {
             return ['ok' => false, 'error' => 'invalid'];
+        }
+
+        if (!self::canManageStoredPath($sourceStored, $userId)) {
+            return ['ok' => false, 'error' => 'forbidden'];
         }
 
         $mime = strtolower(trim($mime));

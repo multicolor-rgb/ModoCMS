@@ -93,6 +93,7 @@ if (empty($saved['ok'])) {
     $status = match ($error) {
         'missing' => 404,
         'readonly' => 409,
+        'forbidden' => 403,
         'invalid' => 400,
         default => 500,
     };
