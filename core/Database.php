@@ -23,6 +23,16 @@ final class Database {
     /**
      * Retrieves the shared PDO database instance (Singleton pattern).
      */
+    public static function schemaVersion(): int
+    {
+        return (int) self::getConnection()->query('PRAGMA user_version')->fetchColumn();
+    }
+
+    public static function expectedSchemaVersion(): int
+    {
+        return self::SCHEMA_VERSION;
+    }
+
     /** Releases the PDO handle (used before replacing the SQLite file). */
     public static function close(): void
     {

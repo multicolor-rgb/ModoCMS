@@ -1738,5 +1738,9 @@
   "Page %1$d of %2$d (%3$d items)": "Page %1$d of %2$d (%3$d items)",
   "Sync files": "Sync files",
   "Scan the uploads directory and register files added outside the CMS.": "Scan the uploads directory and register files added outside the CMS.",
-  "Files registered.": "Files registered."
+  "Files registered.": "Files registered.",
+  "Database schema": "Database schema",
+  "Schema revision %d is up to date.": "Schema revision %d is up to date.",
+  "Schema revision %1$d is behind revision %2$d.": "Schema revision %1$d is behind revision %2$d.",
+  "The schema version could not be read.": "The schema version could not be read."
 }
