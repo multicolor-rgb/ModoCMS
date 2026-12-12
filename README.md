@@ -76,6 +76,13 @@
 
 ---
 
+## 🆕 What's new in 4.0.0
+
+* **Security:** database-backed sessions, server-side HTML sanitisation with `unfiltered_html`, media ownership, re-authentication for sensitive account changes, sandboxed previews, installer CSRF, API CORS allow-list and fail-closed updates with SHA-256/Ed25519.
+* **Data integrity:** UTC publication dates, parent-cycle protection, transactional content saves with edit-conflict detection, complete revision snapshots, cascading trash, blog-post redirects and safe domain migration.
+* **Performance:** migrations only on schema changes, queued analytics writes, paginated admin lists, AJAX media picker, memoised settings and bounded page cache.
+* **Operations:** complete backups with CLI restore, retention policies, local theme assets (no CDN), generated nginx rules and regression tests for the 3.9.0 audit findings.
+
 ## 🆕 What's new in 3.0.9
 
 * **Security:** Host-header poisoning fixed, installation gate, hashed API tokens, 2FA/reset limits, upload CSRF, SVG sanitisation and CSP.

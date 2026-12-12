@@ -76,6 +76,13 @@
 
 ---
 
+## 🆕 Co nowego w 4.0.0
+
+* **Bezpieczeństwo:** sesje oparte na bazie, serwerowa sanityzacja HTML z `unfiltered_html`, własność mediów, ponowne uwierzytelnienie zmian konta, podgląd w sandboxie, CSRF instalatora, lista dozwolonych originów API oraz aktualizacje fail-closed z SHA-256/Ed25519.
+* **Spójność danych:** daty publikacji w UTC, ochrona przed cyklami rodziców, transakcyjny zapis z wykrywaniem konfliktów, pełne snapshoty rewizji, kaskadowy kosz, przekierowania wpisów bloga i bezpieczna migracja domeny.
+* **Wydajność:** migracje tylko przy zmianie schematu, kolejka analityki, paginacja panelu, AJAX-owa biblioteka mediów, pamięć podręczna ustawień i ograniczony cache stron.
+* **Operacje:** pełne kopie zapasowe z przywracaniem CLI, retencja, lokalne zasoby motywów (bez CDN), generowane reguły nginx i testy regresji po audycie 3.9.0.
+
 ## 🆕 Co nowego w 3.0.9
 
 * **Bezpieczeństwo:** ochrona przed zatruciem nagłówka Host, bramka instalacji, hash tokenów API, limity 2FA/resetu, CSRF w uploadzie, sanityzacja SVG i CSP.
