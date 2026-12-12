@@ -206,6 +206,18 @@ final class Revisions
 
         $db = self::db();
 
+        // Restoring content must not smuggle a status change past the
+        // publish_pages capability. Users without it keep the live status.
+        $status = (string) ($rev['status'] ?: 'published');
+        if (!Auth::can('publish_pages')) {
+            $statusStmt = $db->prepare("SELECT status FROM pages WHERE id = :id LIMIT 1");
+            $statusStmt->execute([':id' => $pageId]);
+            $currentStatus = $statusStmt->fetchColumn();
+            if ($currentStatus !== false) {
+                $status = (string) $currentStatus;
+            }
+        }
+
         // Make the restore itself reversible.
         self::snapshot($pageId, 'restore');
 
@@ -225,7 +237,7 @@ final class Revisions
             ':content'           => (string) $rev['content'],
             ':type'              => in_array($rev['type'] ?? '', ['post', 'page'], true) ? $rev['type'] : 'page',
             ':page_type_id'      => (int) ($rev['page_type_id'] ?? 0) ?: null,
-            ':status'            => (string) ($rev['status'] ?: 'published'),
+            ':status'            => $status,
             ':parent_id'         => (int) $rev['parent_id'],
             ':lang'              => (string) $rev['lang'],
             ':translation_group' => (string) $rev['translation_group'],

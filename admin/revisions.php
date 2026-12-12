@@ -170,12 +170,25 @@ switch ($action) {
             }
         }
 
+        // Autosave must never publish or unpublish a document on behalf of a
+        // user who lacks publish_pages. Keep the status currently stored in the
+        // database instead of trusting the posted value.
+        $postedStatus = (string) ($_POST['status'] ?? 'published');
+        if (!Auth::can('publish_pages')) {
+            $statusStmt = $db->prepare("SELECT status FROM pages WHERE id = :id LIMIT 1");
+            $statusStmt->execute([':id' => $pageId]);
+            $currentStatus = $statusStmt->fetchColumn();
+            if ($currentStatus !== false) {
+                $postedStatus = (string) $currentStatus;
+            }
+        }
+
         $data = [
             'title'             => (string) ($_POST['title'] ?? ''),
             'slug'              => (string) ($_POST['slug'] ?? ''),
             'content'           => (string) ($_POST['content'] ?? ''),
             'type'              => in_array($_POST['type'] ?? '', ['post', 'page'], true) ? $_POST['type'] : 'post',
-            'status'            => (string) ($_POST['status'] ?? 'published'),
+            'status'            => $postedStatus,
             'lang'              => (string) ($_POST['lang'] ?? ''),
             'translation_group' => (string) ($_POST['translation_group'] ?? ''),
             'featured_image'    => (string) ($_POST['featured_image'] ?? ''),
