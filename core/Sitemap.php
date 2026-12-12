@@ -63,6 +63,33 @@ public static function generateRobotsTxt(): bool {
             $pageLookup[(int)$p['id']] = $p;
         }
 
+        // A published child of a trashed/unpublished parent must not appear in
+        // the sitemap: its URL would resolve to a 404.
+        $hierarchy = [];
+        foreach ($db->query("SELECT id, parent_id, deleted_at, status FROM pages")->fetchAll(\PDO::FETCH_ASSOC) as $row) {
+            $hierarchy[(int) $row['id']] = $row;
+        }
+        $isAccessible = static function (int $id) use ($hierarchy): bool {
+            $visited = [];
+            $current = $id;
+            for ($depth = 0; $depth < 100; $depth++) {
+                if (!isset($hierarchy[$current]) || isset($visited[$current])) {
+                    return false;
+                }
+                $visited[$current] = true;
+                $row = $hierarchy[$current];
+                if (!empty($row['deleted_at']) || (string) ($row['status'] ?? '') !== 'published') {
+                    return false;
+                }
+                $parent = (int) ($row['parent_id'] ?? 0);
+                if ($parent <= 0) {
+                    return true;
+                }
+                $current = $parent;
+            }
+            return false;
+        };
+
         // Start XML building
         $xml = [];
         $xml[] = '<?xml version="1.0" encoding="UTF-8"?>';
@@ -82,6 +109,9 @@ public static function generateRobotsTxt(): bool {
         foreach ($allPages as $page) {
             if ($page['slug'] === 'home') {
                 continue; // Already covered
+            }
+            if (!$isAccessible((int) $page['id'])) {
+                continue;
             }
 
             // The configured posts (blog) page is already emitted above as the blog index

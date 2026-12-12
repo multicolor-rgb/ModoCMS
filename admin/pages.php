@@ -158,24 +158,28 @@ function deleteDocumentCascade(\PDO $db, int $delId, array $lookup, bool $enforc
         return false;
     }
 
-    // 1. Zbuduj możliwe warianty URL strony, które mogły trafić do nawigacji
+    // 1. Zbuduj możliwe warianty URL strony, które mogły trafić do nawigacji.
+    // Menu items do not store a language, so an unprefixed URL may belong to
+    // the default language. A non-default page must only remove its prefixed
+    // menu entries, otherwise deleting the EN page would delete the PL link.
     $candidateUrls = [];
     $rawSlug = $pageToDelete['slug'];
-    $candidateUrls[] = '/' . $rawSlug;
-    $candidateUrls[] = $rawSlug;
-
     $hierarchicalPath = resolveFullSlug($pageToDelete, $lookup);
-    $candidateUrls[] = $hierarchicalPath;
-    $candidateUrls[] = ltrim($hierarchicalPath, '/');
+    $isMultilingual = \Core\Router::getOption('multilingual_frontend', '0') === '1';
+    $defaultLang = \Core\I18n::getDefaultLocale();
+    $pageLang = (string) ($pageToDelete['lang'] ?? '');
+    $langPrefix = ($isMultilingual && $pageLang !== '' && $pageLang !== $defaultLang)
+        ? '/' . $pageLang
+        : '';
 
-    if (!empty($pageToDelete['lang'])) {
-        $candidateUrls[] = '/' . $pageToDelete['lang'] . $hierarchicalPath;
-        $candidateUrls[] = '/' . $pageToDelete['lang'] . '/' . $rawSlug;
-    }
+    $candidateUrls[] = $langPrefix . '/' . $rawSlug;
+    $candidateUrls[] = ltrim($langPrefix . '/' . $rawSlug, '/');
+    $candidateUrls[] = $langPrefix . $hierarchicalPath;
+    $candidateUrls[] = ltrim($langPrefix . $hierarchicalPath, '/');
 
     if ($rawSlug === 'home') {
-        $candidateUrls[] = '/';
-        $candidateUrls[] = '';
+        $candidateUrls[] = $langPrefix === '' ? '/' : $langPrefix . '/';
+        $candidateUrls[] = ltrim($langPrefix, '/');
     }
 
     $candidateUrls = array_values(array_unique(array_filter($candidateUrls)));
@@ -192,8 +196,10 @@ function deleteDocumentCascade(\PDO $db, int $delId, array $lookup, bool $enforc
         }
     }
 
-    // 3. Usuń powiązane tagi oraz sam dokument
-    $db->prepare("DELETE FROM page_tags WHERE page_id = :id")->execute([':id' => $delId]);
+    // 3. Usuń powiązane dane (rewizje nie mają klucza obcego) oraz dokument
+    foreach (['page_tags', 'page_categories', 'page_meta', 'page_revisions'] as $table) {
+        $db->prepare("DELETE FROM {$table} WHERE page_id = :id")->execute([':id' => $delId]);
+    }
     $db->prepare("DELETE FROM pages WHERE id = :id")->execute([':id' => $delId]);
 
     // 4. Jeśli usunięta strona była ustawiona jako Homepage lub Blog w settings - wyczyść konfigurację
@@ -240,9 +246,14 @@ if (in_array($pageAction, ['delete', 'restore', 'force_delete'], true)
         $owned->execute([':id' => $delId]);
         $authorId = $owned->fetchColumn();
         if ($authorId !== false && (Auth::can('edit_others_pages') || (int)$authorId === Auth::id())) {
-            $db->prepare("UPDATE pages SET deleted_at = CURRENT_TIMESTAMP WHERE id = :id")
-                ->execute([':id' => $delId]);
-            \Core\Audit::log('page.trash', 'page:' . $delId);
+            // Trash the whole subtree together. The shared trash_group lets the
+            // restore action bring exactly those documents back.
+            $ids = array_merge([$delId], \Core\PageTree::descendantIds($delId));
+            $group = bin2hex(random_bytes(8));
+            $placeholders = implode(',', array_fill(0, count($ids), '?'));
+            $db->prepare("UPDATE pages SET deleted_at = CURRENT_TIMESTAMP, trash_group = ? WHERE id IN ($placeholders)")
+                ->execute(array_merge([$group], $ids));
+            \Core\Audit::log('page.trash', 'page:' . $delId, ['descendants' => count($ids) - 1]);
             if (class_exists('Core\PageCache')) {
                 \Core\PageCache::purge();
             }
@@ -256,8 +267,20 @@ if (in_array($pageAction, ['delete', 'restore', 'force_delete'], true)
 
     if ($pageAction === 'restore') {
         Auth::requireCapability('delete_pages');
-        $db->prepare("UPDATE pages SET deleted_at = NULL, updated_at = CURRENT_TIMESTAMP WHERE id = :id")
-            ->execute([':id' => $delId]);
+        $groupStmt = $db->prepare("SELECT trash_group FROM pages WHERE id = :id AND deleted_at IS NOT NULL LIMIT 1");
+        $groupStmt->execute([':id' => $delId]);
+        $group = $groupStmt->fetchColumn();
+        if ($group === false) {
+            header('Location: pages.php?trash=1&lang=' . urlencode($returnLang) . '&not_trashed=1');
+            exit;
+        }
+        if (is_string($group) && $group !== '') {
+            $db->prepare("UPDATE pages SET deleted_at = NULL, trash_group = NULL, updated_at = CURRENT_TIMESTAMP WHERE id = :id OR trash_group = :group")
+                ->execute([':id' => $delId, ':group' => $group]);
+        } else {
+            $db->prepare("UPDATE pages SET deleted_at = NULL, trash_group = NULL, updated_at = CURRENT_TIMESTAMP WHERE id = :id")
+                ->execute([':id' => $delId]);
+        }
         \Core\Audit::log('page.restore', 'page:' . $delId);
         if (class_exists('Core\PageCache')) {
             \Core\PageCache::purge();
@@ -271,11 +294,24 @@ if (in_array($pageAction, ['delete', 'restore', 'force_delete'], true)
 
     if ($pageAction === 'force_delete') {
         Auth::requireCapability('delete_pages');
-        \Core\Audit::log('page.delete', 'page:' . $delId);
-        if (deleteDocumentCascade($db, $delId, $lookupPages)) {
-            if (class_exists('Core\Sitemap')) {
-                try { Sitemap::generate(); } catch (\Throwable $e) {}
+
+        // Permanent deletion is only allowed for documents already in trash.
+        $trashStmt = $db->prepare("SELECT deleted_at FROM pages WHERE id = :id LIMIT 1");
+        $trashStmt->execute([':id' => $delId]);
+        $deletedAt = $trashStmt->fetchColumn();
+        if ($deletedAt === false || $deletedAt === null) {
+            header('Location: pages.php?lang=' . urlencode($returnLang) . '&not_trashed=1');
+            exit;
+        }
+
+        $ids = array_merge([$delId], \Core\PageTree::descendantIds($delId, true));
+        foreach (array_unique($ids) as $deleteId) {
+            if (deleteDocumentCascade($db, (int) $deleteId, $lookupPages)) {
+                \Core\Audit::log('page.delete', 'page:' . $deleteId);
             }
+        }
+        if (class_exists('Core\Sitemap')) {
+            try { Sitemap::generate(); } catch (\Throwable $e) {}
         }
         header('Location: pages.php?trash=1&lang=' . urlencode($returnLang) . '&deleted=1');
         exit;

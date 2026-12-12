@@ -16,7 +16,7 @@ final class Database {
      * PRAGMA user_version records the last applied schema revision, so an
      * ordinary request never runs the migration chain again.
      */
-    private const SCHEMA_VERSION = 2;
+    private const SCHEMA_VERSION = 3;
 
     private static ?PDO $instance = null;
 
@@ -123,11 +123,12 @@ final class Database {
                 author_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
                 published_at DATETIME,
                 deleted_at DATETIME,
+                trash_group TEXT,
                 created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
                 updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
             );
 
-            CREATE UNIQUE INDEX IF NOT EXISTS idx_pages_slug_lang ON pages(slug, lang);
+            CREATE UNIQUE INDEX IF NOT EXISTS idx_pages_slug_lang ON pages(slug, lang) WHERE deleted_at IS NULL;
             CREATE INDEX IF NOT EXISTS idx_pages_trans_group ON pages(translation_group);
             CREATE INDEX IF NOT EXISTS idx_pages_parent_id ON pages(parent_id);
             CREATE INDEX IF NOT EXISTS idx_pages_page_type ON pages(page_type_id);
@@ -637,6 +638,7 @@ final class Database {
         self::ensureColumn($db, 'media', 'caption', 'TEXT');
         self::ensureColumn($db, 'pages', 'page_type_id', 'INTEGER');
         self::ensureColumn($db, 'pages', 'sort_order', 'INTEGER NOT NULL DEFAULT 0');
+        self::ensureColumn($db, 'pages', 'trash_group', 'TEXT');
         self::ensureColumn($db, 'page_meta', 'meta_label', 'TEXT');
         self::ensureColumn($db, 'page_meta', 'sort_order', 'INTEGER NOT NULL DEFAULT 0');
         self::ensureColumn($db, 'page_revisions', 'page_type_id', 'INTEGER');
@@ -644,6 +646,15 @@ final class Database {
         self::ensureColumn($db, 'page_revisions', 'category_ids', 'TEXT');
         self::ensureColumn($db, 'page_revisions', 'sort_order', 'INTEGER NOT NULL DEFAULT 0');
         self::ensureColumn($db, 'categories', 'parent_id', 'INTEGER NOT NULL DEFAULT 0');
+
+        // The slug uniqueness only applies to live documents, so a page in the
+        // trash no longer reserves its URL forever.
+        try {
+            $db->exec("DROP INDEX IF EXISTS idx_pages_slug_lang");
+            $db->exec("CREATE UNIQUE INDEX IF NOT EXISTS idx_pages_slug_lang ON pages(slug, lang) WHERE deleted_at IS NULL");
+        } catch (PDOException $e) {
+            Logger::exception($e, 'Could not rebuild the page slug index');
+        }
 
         // The index can only be created after the column exists on older installs.
         try {

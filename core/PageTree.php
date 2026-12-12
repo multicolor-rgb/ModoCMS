@@ -16,14 +16,14 @@ final class PageTree
     private const MAX_DEPTH = 100;
 
     /** @return array<int,int> direct and indirect children of a page */
-    public static function descendantIds(int $pageId): array
+    public static function descendantIds(int $pageId, bool $includeDeleted = false): array
     {
         if ($pageId <= 0) {
             return [];
         }
 
         $db = Database::getConnection();
-        $stmt = $db->prepare("SELECT id, parent_id FROM pages WHERE deleted_at IS NULL");
+        $stmt = $db->prepare("SELECT id, parent_id FROM pages" . ($includeDeleted ? "" : " WHERE deleted_at IS NULL"));
         $stmt->execute();
         $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
