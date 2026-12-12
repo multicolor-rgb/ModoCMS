@@ -36,6 +36,10 @@ z [Semantic Versioning](https://semver.org/lang/pl/).
 - **Prywatność** — wspólna, codziennie rotowana sól IP dla analityki, formularzy i zgód; retencja zgłoszeń i logu zgód.
 - **Wydajność panelu** — `getOption()` ma pamięć podręczną, lista treści jest paginowana, biblioteka mediów w edytorze ładuje się przez AJAX, a paginacja motywów jest skrócona.
 
+### Podziękowania
+
+- Audyt wersji 3.9.0, ustalenia i propozycje poprawek przygotował [@hawrylewicz](https://github.com/hawrylewicz). Dziękujemy za pomoc i szczegółowe sugestie, które ukształtowały to wydanie.
+
 ### Zmienione
 
 - Nowe ustawienia retencji: `backup_retention_days`, `form_retention_days`, `consent_retention_days`.

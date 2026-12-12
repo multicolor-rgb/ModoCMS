@@ -578,6 +578,15 @@ Usage in code:
 
 ---
 
+## 🙏 Acknowledgements
+
+Release 4.0 was shaped by the independent audit of ModoCMS 3.9.0 prepared by
+[@hawrylewicz](https://github.com/hawrylewicz). Thank you for the detailed
+findings, reproducible reports and concrete suggestions — they directly
+informed the security, data-integrity and performance fixes in this release.
+
+---
+
 ## 🤝 Contributing
 
 The rules for submitting changes and reporting issues are described in [CONTRIBUTING.md](CONTRIBUTING.md) (Polish and English).

@@ -572,6 +572,16 @@ Użycie w kodzie:
 
 ---
 
+## 🙏 Podziękowania
+
+Wydanie 4.0 powstało na podstawie niezależnego audytu ModoCMS 3.9.0
+przygotowanego przez [@hawrylewicz](https://github.com/hawrylewicz).
+Dziękujemy za szczegółowe ustalenia, powtarzalne raporty i konkretne
+propozycje poprawek — miały bezpośredni wpływ na zmiany w bezpieczeństwie,
+spójności danych i wydajności w tym wydaniu.
+
+---
+
 ## 🤝 Współpraca
 
 Zasady zgłaszania zmian i błędów opisuje [CONTRIBUTING.md](CONTRIBUTING.md) (polski i angielski).

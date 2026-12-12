@@ -36,6 +36,10 @@ All notable changes to Modo CMS. Format based on
 - **Privacy** — one rotating IP salt for analytics, forms and consent logs; form and consent retention.
 - **Admin performance** — `getOption()` is memoised, the content list is paginated, the editor media library loads via AJAX, and theme pagination is compact.
 
+### Acknowledgements
+
+- The 3.9.0 audit, findings and suggested fixes were prepared by [@hawrylewicz](https://github.com/hawrylewicz). Thank you for the help and detailed suggestions that shaped this release.
+
 ### Changed
 
 - New retention settings: `backup_retention_days`, `form_retention_days`, `consent_retention_days`.
