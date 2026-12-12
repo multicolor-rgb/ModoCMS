@@ -174,26 +174,36 @@ switch ($action) {
         // user who lacks publish_pages. Keep the status currently stored in the
         // database instead of trusting the posted value.
         $postedStatus = (string) ($_POST['status'] ?? 'published');
-        if (!Auth::can('publish_pages')) {
-            $statusStmt = $db->prepare("SELECT status FROM pages WHERE id = :id LIMIT 1");
-            $statusStmt->execute([':id' => $pageId]);
-            $currentStatus = $statusStmt->fetchColumn();
-            if ($currentStatus !== false) {
-                $postedStatus = (string) $currentStatus;
-            }
+        $currentStmt = $db->prepare("
+            SELECT status, type, parent_id, page_type_id, lang, translation_group,
+                   published_at, sort_order
+            FROM pages WHERE id = :id LIMIT 1
+        ");
+        $currentStmt->execute([':id' => $pageId]);
+        $current = $currentStmt->fetch() ?: [];
+
+        if (!Auth::can('publish_pages') && isset($current['status'])) {
+            $postedStatus = (string) $current['status'];
         }
 
+        // Autosave only carries the editor fields. Hierarchy, type, language,
+        // publication date and manual order stay exactly as they are in the
+        // live document, so a restore cannot silently move the page.
         $data = [
             'title'             => (string) ($_POST['title'] ?? ''),
             'slug'              => (string) ($_POST['slug'] ?? ''),
             'content'           => (string) ($_POST['content'] ?? ''),
-            'type'              => in_array($_POST['type'] ?? '', ['post', 'page'], true) ? $_POST['type'] : 'post',
+            'type'              => (string) ($current['type'] ?? (in_array($_POST['type'] ?? '', ['post', 'page'], true) ? $_POST['type'] : 'post')),
             'status'            => $postedStatus,
-            'lang'              => (string) ($_POST['lang'] ?? ''),
-            'translation_group' => (string) ($_POST['translation_group'] ?? ''),
+            'parent_id'         => (int) ($current['parent_id'] ?? 0),
+            'page_type_id'      => (int) ($current['page_type_id'] ?? 0),
+            'lang'              => (string) ($current['lang'] ?? ($_POST['lang'] ?? '')),
+            'translation_group' => (string) ($current['translation_group'] ?? ($_POST['translation_group'] ?? '')),
             'featured_image'    => (string) ($_POST['featured_image'] ?? ''),
             'meta_title'        => (string) ($_POST['meta_title'] ?? ''),
             'meta_description'  => (string) ($_POST['meta_description'] ?? ''),
+            'published_at'      => (string) ($current['published_at'] ?? ''),
+            'sort_order'        => (int) ($current['sort_order'] ?? 0),
             'tags'              => (string) ($_POST['tags'] ?? ''),
             'meta_json'         => json_encode($metaJson, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
         ];

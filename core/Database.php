@@ -16,7 +16,7 @@ final class Database {
      * PRAGMA user_version records the last applied schema revision, so an
      * ordinary request never runs the migration chain again.
      */
-    private const SCHEMA_VERSION = 1;
+    private const SCHEMA_VERSION = 2;
 
     private static ?PDO $instance = null;
 
@@ -252,6 +252,9 @@ final class Database {
                 meta_description TEXT,
                 meta_json TEXT,
                 tags TEXT,
+                category_ids TEXT,
+                published_at DATETIME,
+                sort_order INTEGER NOT NULL DEFAULT 0,
                 author_id INTEGER,
                 source TEXT NOT NULL DEFAULT 'save',
                 note TEXT,
@@ -582,6 +585,9 @@ final class Database {
                     meta_description TEXT,
                     meta_json TEXT,
                     tags TEXT,
+                    category_ids TEXT,
+                    published_at DATETIME,
+                    sort_order INTEGER NOT NULL DEFAULT 0,
                     author_id INTEGER,
                     source TEXT NOT NULL DEFAULT 'save',
                     note TEXT,
@@ -634,6 +640,9 @@ final class Database {
         self::ensureColumn($db, 'page_meta', 'meta_label', 'TEXT');
         self::ensureColumn($db, 'page_meta', 'sort_order', 'INTEGER NOT NULL DEFAULT 0');
         self::ensureColumn($db, 'page_revisions', 'page_type_id', 'INTEGER');
+        self::ensureColumn($db, 'page_revisions', 'published_at', 'DATETIME');
+        self::ensureColumn($db, 'page_revisions', 'category_ids', 'TEXT');
+        self::ensureColumn($db, 'page_revisions', 'sort_order', 'INTEGER NOT NULL DEFAULT 0');
         self::ensureColumn($db, 'categories', 'parent_id', 'INTEGER NOT NULL DEFAULT 0');
 
         // The index can only be created after the column exists on older installs.

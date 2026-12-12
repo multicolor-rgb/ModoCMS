@@ -620,6 +620,10 @@ HTACCESS;
 
             $pdo->commit();
 
+            // The installer ships a reduced schema; the first request runs the
+            // shared, transactional migration chain to add the runtime tables.
+            $pdo->exec('PRAGMA user_version = 0');
+
             // Lock the wizard even if the database is later removed or looks
             // incomplete; the marker is the authoritative installation state.
             @file_put_contents($dataDir . '/installed.lock', 'installed ' . date('c') . "\n", LOCK_EX);

@@ -87,6 +87,9 @@ final class Revisions
         $tags     = isset($data['tags']) && $data['tags'] !== null
             ? (string) $data['tags']
             : self::collectTags($pageId);
+        $categoryIds = isset($data['category_ids']) && $data['category_ids'] !== null
+            ? (is_array($data['category_ids']) ? self::encodeCategoryIds($data['category_ids']) : (string) $data['category_ids'])
+            : self::collectCategoryIds($pageId);
 
         // A revision is an input to a future restore, so it must already be
         // sanitised for users who cannot publish raw HTML.
@@ -95,10 +98,26 @@ final class Revisions
             $metaJson = HtmlSanitizer::sanitizeMetaJson($metaJson);
         }
 
-        $hash = sha1(
-            $fields['title'] . "\x00" . $fields['content'] . "\x00" . $fields['slug'] . "\x00"
-            . $fields['status'] . "\x00" . $fields['page_type_id'] . "\x00" . $metaJson . "\x00" . $tags
-        );
+        // Every field that restore() writes participates in de-duplication.
+        $hash = sha1(implode("\x00", [
+            $fields['title'],
+            $fields['content'],
+            $fields['slug'],
+            $fields['type'],
+            (string) $fields['page_type_id'],
+            $fields['status'],
+            (string) $fields['parent_id'],
+            $fields['lang'],
+            $fields['translation_group'],
+            $fields['featured_image'],
+            $fields['meta_title'],
+            $fields['meta_description'],
+            (string) $fields['sort_order'],
+            (string) $fields['published_at'],
+            $metaJson,
+            $tags,
+            $categoryIds,
+        ]));
 
         if ($dedupe) {
             $last = self::db()->prepare("SELECT content_hash FROM page_revisions WHERE page_id = :pid ORDER BY id DESC LIMIT 1");
@@ -115,11 +134,13 @@ final class Revisions
             INSERT INTO page_revisions (
                 page_id, title, slug, content, type, page_type_id, status, parent_id, lang,
                 translation_group, featured_image, meta_title, meta_description,
-                meta_json, tags, author_id, source, note, content_hash
+                meta_json, tags, category_ids, published_at, sort_order,
+                author_id, source, note, content_hash
             ) VALUES (
                 :page_id, :title, :slug, :content, :type, :page_type_id, :status, :parent_id, :lang,
                 :translation_group, :featured_image, :meta_title, :meta_description,
-                :meta_json, :tags, :author_id, :source, :note, :content_hash
+                :meta_json, :tags, :category_ids, :published_at, :sort_order,
+                :author_id, :source, :note, :content_hash
             )
         ");
         $stmt->execute([
@@ -138,6 +159,9 @@ final class Revisions
             ':meta_description'  => $fields['meta_description'],
             ':meta_json'         => $metaJson,
             ':tags'              => $tags,
+            ':category_ids'      => $categoryIds,
+            ':published_at'      => $fields['published_at'] !== '' ? $fields['published_at'] : null,
+            ':sort_order'        => $fields['sort_order'],
             ':author_id'         => $authorId,
             ':source'            => $source,
             ':note'              => $note,
@@ -242,6 +266,7 @@ final class Revisions
                 page_type_id = :page_type_id,
                 parent_id = :parent_id, lang = :lang, translation_group = :translation_group,
                 featured_image = :featured_image, meta_title = :meta_title, meta_description = :meta_description,
+                published_at = :published_at, sort_order = :sort_order,
                 updated_at = CURRENT_TIMESTAMP
             WHERE id = :id
         ");
@@ -258,6 +283,8 @@ final class Revisions
             ':featured_image'    => (string) $rev['featured_image'],
             ':meta_title'        => (string) $rev['meta_title'],
             ':meta_description'  => (string) $rev['meta_description'],
+            ':published_at'      => !empty($rev['published_at']) ? (string) $rev['published_at'] : null,
+            ':sort_order'        => (int) ($rev['sort_order'] ?? 0),
             ':id'                => $pageId,
         ]);
 
@@ -304,6 +331,19 @@ final class Revisions
                 }
                 $db->prepare("INSERT OR IGNORE INTO page_tags (page_id, tag_id) VALUES (:pid, :tid)")
                    ->execute([':pid' => $pageId, ':tid' => (int) $tagId]);
+            }
+        }
+
+        // 4) Categories (posts only), ignoring categories deleted since then.
+        if (($rev['type'] ?? '') === 'post') {
+            $db->prepare("DELETE FROM page_categories WHERE page_id = :pid")->execute([':pid' => $pageId]);
+            $categoryCheck = $db->prepare("SELECT 1 FROM categories WHERE id = :id LIMIT 1");
+            $categoryInsert = $db->prepare("INSERT OR IGNORE INTO page_categories (page_id, category_id) VALUES (:pid, :cid)");
+            foreach (self::decodeCategoryIds((string) ($rev['category_ids'] ?? '')) as $categoryId) {
+                $categoryCheck->execute([':id' => $categoryId]);
+                if ($categoryCheck->fetchColumn() !== false) {
+                    $categoryInsert->execute([':pid' => $pageId, ':cid' => $categoryId]);
+                }
             }
         }
 
@@ -362,6 +402,8 @@ final class Revisions
             'featured_image'    => (string) ($row['featured_image'] ?? ''),
             'meta_title'        => (string) ($row['meta_title'] ?? ''),
             'meta_description'  => (string) ($row['meta_description'] ?? ''),
+            'published_at'      => (string) ($row['published_at'] ?? ''),
+            'sort_order'        => (int) ($row['sort_order'] ?? 0),
             'author_id'         => (int) ($row['author_id'] ?? 0),
         ];
     }
@@ -383,6 +425,40 @@ final class Revisions
         }
 
         return (string) json_encode($fields, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    }
+
+    /** @return array<int,int> */
+    private static function categoryIds(int $pageId): array
+    {
+        $stmt = self::db()->prepare("SELECT category_id FROM page_categories WHERE page_id = :pid ORDER BY category_id ASC");
+        $stmt->execute([':pid' => $pageId]);
+
+        return array_map('intval', $stmt->fetchAll(PDO::FETCH_COLUMN));
+    }
+
+    private static function collectCategoryIds(int $pageId): string
+    {
+        return self::encodeCategoryIds(self::categoryIds($pageId));
+    }
+
+    /** @param array<int,mixed> $ids */
+    private static function encodeCategoryIds(array $ids): string
+    {
+        $ids = array_values(array_unique(array_filter(array_map('intval', $ids), static fn(int $id): bool => $id > 0)));
+        sort($ids);
+
+        return (string) json_encode($ids, JSON_UNESCAPED_SLASHES);
+    }
+
+    /** @return array<int,int> */
+    private static function decodeCategoryIds(string $json): array
+    {
+        $ids = json_decode($json, true);
+        if (!is_array($ids)) {
+            return [];
+        }
+
+        return array_values(array_unique(array_filter(array_map('intval', $ids), static fn(int $id): bool => $id > 0)));
     }
 
     /** Serializes the document's tags into a comma-separated list. */
