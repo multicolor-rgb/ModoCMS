@@ -91,8 +91,7 @@ final class Analytics
         // so a locked database can never delay a page or a cache hit.
         try {
             $ipAddress = (string)($_SERVER['REMOTE_ADDR'] ?? '0.0.0.0');
-            $day = gmdate('Y-m-d');
-            $ipHash = hash('sha256', $ipAddress . '|' . $day . '|' . self::salt());
+            $ipHash = Privacy::hashIp($ipAddress);
 
             self::enqueue([
                 'path'       => substr($uriPath, 0, 2048),
@@ -694,11 +693,6 @@ final class Analytics
     private static function clampDays(int $days): int
     {
         return max(1, min(90, $days));
-    }
-
-    private static function salt(): string
-    {
-        return hash('sha256', __DIR__ . '|' . Config::getString('site_url', ''));
     }
 
     private static function e(string $value): string

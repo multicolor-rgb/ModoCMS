@@ -28,6 +28,7 @@
 | Tworzenie motywów | [docs/en/themes.md](docs/en/themes.md) | [docs/pl/motywy.md](docs/pl/motywy.md) |
 | Styl motywu w edytorze | [docs/en/theme-editor-styles.md](docs/en/theme-editor-styles.md) | [docs/pl/styl-motywu-w-edytorze.md](docs/pl/styl-motywu-w-edytorze.md) |
 | API treści | [docs/en/api.md](docs/en/api.md) | [docs/pl/api.md](docs/pl/api.md) |
+| Dane osobowe i retencja | [docs/en/privacy.md](docs/en/privacy.md) | [docs/pl/prywatnosc.md](docs/pl/prywatnosc.md) |
 | Ustawienia motywu (Customizer) | [docs/en/customizer.md](docs/en/customizer.md) | [docs/pl/customizer.md](docs/pl/customizer.md) |
 | Automatyzacja i konserwacja | [docs/en/automation.md](docs/en/automation.md) | [docs/pl/automatyzacja.md](docs/pl/automatyzacja.md) |
 | Changelog | [CHANGELOG.en.md](CHANGELOG.en.md) | [CHANGELOG.md](CHANGELOG.md) |

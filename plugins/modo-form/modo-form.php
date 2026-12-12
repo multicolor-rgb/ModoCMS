@@ -1150,7 +1150,7 @@ if (!class_exists('ModoForm')) {
             }
             try {
                 $ipHash = self::opt('store_ip', '1') === '1'
-                    ? hash('sha256', (\Core\Security::clientIp() ?? '') . date('Y-m-d'))
+                    ? \Core\Privacy::hashIp((string) \Core\Security::clientIp())
                     : '';
                 $stmt = $db->prepare("INSERT INTO modo_form_submissions (form_id, data, ip_hash, user_agent, page_url, referer, status)
                     VALUES (:f, :d, :ip, :ua, :pu, :rf, 'new')");

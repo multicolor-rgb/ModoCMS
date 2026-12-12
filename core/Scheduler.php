@@ -85,6 +85,13 @@ final class Scheduler
         }
 
         try {
+            $result['privacy'] = self::prunePersonalData();
+        } catch (\Throwable $e) {
+            $result['errors'][] = 'privacy: ' . $e->getMessage();
+            Logger::exception($e, 'Cron personal-data retention failed');
+        }
+
+        try {
             $lastRun = (string)Router::getOption('scheduler_last_run', '');
             $stmt = Database::getConnection()->prepare("
                 SELECT COUNT(*) FROM pages
@@ -124,6 +131,36 @@ final class Scheduler
         Logger::info('Scheduled tasks completed', $result);
 
         return $result;
+    }
+
+    /** Removes old form submissions, consent entries and expired salt files. */
+    private static function prunePersonalData(): int
+    {
+        $db = Database::getConnection();
+        $removed = Privacy::pruneSalts();
+        $tables = [
+            'modo_form_submissions' => ['column' => 'created_at', 'setting' => 'form_retention_days', 'default' => 90],
+            'cookie_consent_log'    => ['column' => 'created_at', 'setting' => 'consent_retention_days', 'default' => 365],
+        ];
+
+        foreach ($tables as $table => $meta) {
+            $exists = $db->prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = :name LIMIT 1");
+            $exists->execute([':name' => $table]);
+            if ($exists->fetchColumn() === false) {
+                continue;
+            }
+
+            $days = (int) Router::getOption($meta['setting'], (string) $meta['default']);
+            if ($days <= 0) {
+                continue;
+            }
+            $cutoff = gmdate('Y-m-d H:i:s', time() - ($days * 86400));
+            $stmt = $db->prepare("DELETE FROM {$table} WHERE {$meta['column']} < :cutoff");
+            $stmt->execute([':cutoff' => $cutoff]);
+            $removed += $stmt->rowCount();
+        }
+
+        return $removed;
     }
 
     /** Permanently removes documents that have been in the trash longer than the retention period. */
