@@ -162,7 +162,7 @@ Fields:
 | `translation_group` | no | Groups translations; generated when empty. |
 | `featured_image` | no | Media path or URL. |
 | `meta_title`, `meta_description` | no | SEO fields. |
-| `published_at` | no | `YYYY-MM-DD HH:MM:SS`; future dates schedule the entry. |
+| `published_at` | no | `YYYY-MM-DD HH:MM:SS` in UTC; an explicit offset (`2026-12-01T09:00:00+01:00`) is honoured. Future dates schedule the entry. |
 | `meta` | no | Custom fields. Each value may be a scalar or `{ "type": …, "value": … }`. |
 
 Allowed custom-field types: `text`, `textarea`, `number`, `checkbox`, `boolean`,
