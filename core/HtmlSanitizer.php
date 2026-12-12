@@ -108,7 +108,7 @@ final class HtmlSanitizer
             return $json;
         }
 
-        $htmlTypes = ['html', 'richtext', 'tinymce'];
+        $htmlTypes = ['text', 'textarea', 'html', 'richtext', 'tinymce'];
         foreach ($fields as &$field) {
             if (!is_array($field)) {
                 continue;

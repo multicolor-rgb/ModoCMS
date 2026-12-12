@@ -533,7 +533,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
 
             $metaValue = (string) ($postedValues[$i] ?? '');
-            if (!$canUnfilteredHtml && in_array($metaType, ['html', 'richtext', 'tinymce'], true)) {
+            if (!$canUnfilteredHtml && in_array($metaType, ['text', 'textarea', 'html', 'richtext', 'tinymce'], true)) {
                 $metaValue = HtmlSanitizer::sanitize($metaValue);
             }
             if ($metaType === \Core\MetaGallery::TYPE) {

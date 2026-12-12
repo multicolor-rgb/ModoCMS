@@ -205,7 +205,7 @@ function apiMetaRows(array $input, string $role = 'author'): array
         }
 
         $metaValue = (string) $value;
-        if (!$canUnfilteredHtml && in_array($type, ['html', 'richtext', 'tinymce'], true)) {
+        if (!$canUnfilteredHtml && in_array($type, ['text', 'textarea', 'html', 'richtext', 'tinymce'], true)) {
             $metaValue = HtmlSanitizer::sanitize($metaValue);
         }
 
