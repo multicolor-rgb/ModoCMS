@@ -63,6 +63,33 @@ public static function generateRobotsTxt(): bool {
             $pageLookup[(int)$p['id']] = $p;
         }
 
+        // A published child of a trashed/unpublished parent must not appear in
+        // the sitemap: its URL would resolve to a 404.
+        $hierarchy = [];
+        foreach ($db->query("SELECT id, parent_id, deleted_at, status FROM pages")->fetchAll(\PDO::FETCH_ASSOC) as $row) {
+            $hierarchy[(int) $row['id']] = $row;
+        }
+        $isAccessible = static function (int $id) use ($hierarchy): bool {
+            $visited = [];
+            $current = $id;
+            for ($depth = 0; $depth < 100; $depth++) {
+                if (!isset($hierarchy[$current]) || isset($visited[$current])) {
+                    return false;
+                }
+                $visited[$current] = true;
+                $row = $hierarchy[$current];
+                if (!empty($row['deleted_at']) || (string) ($row['status'] ?? '') !== 'published') {
+                    return false;
+                }
+                $parent = (int) ($row['parent_id'] ?? 0);
+                if ($parent <= 0) {
+                    return true;
+                }
+                $current = $parent;
+            }
+            return false;
+        };
+
         // Start XML building
         $xml = [];
         $xml[] = '<?xml version="1.0" encoding="UTF-8"?>';
@@ -75,13 +102,18 @@ public static function generateRobotsTxt(): bool {
         // Main Blog Index URL (uses the configured posts page slug)
         $postsSlug = Router::getPostsPageSlug();
         $configuredPostsId = (int)Router::getOption('posts_page_id', '0');
-        $blogPrefix = ($isMultilingual ? '/' . $defaultLang : '') . '/' . $postsSlug;
+        // The default language is never prefixed; otherwise the sitemap and
+        // the theme would advertise two different canonical URLs.
+        $blogPrefix = '/' . $postsSlug;
         $xml[] = self::buildUrlNode($siteUrl . $blogPrefix, date('Y-m-d'), 'daily', '0.8');
 
         // 2. Iterate pages and blog posts
         foreach ($allPages as $page) {
             if ($page['slug'] === 'home') {
                 continue; // Already covered
+            }
+            if (!$isAccessible((int) $page['id'])) {
+                continue;
             }
 
             // The configured posts (blog) page is already emitted above as the blog index
@@ -90,19 +122,9 @@ public static function generateRobotsTxt(): bool {
             }
 
             $date = !empty($page['updated_at']) ? date('Y-m-d', strtotime($page['updated_at'])) : date('Y-m-d', strtotime($page['created_at']));
-            $langPrefix = ($isMultilingual && $page['lang']) ? '/' . $page['lang'] : '';
-
-            if ($page['type'] === 'post') {
-                // Post URL: /lang/{postsSlug}/blog-post-slug
-                $url = $siteUrl . $langPrefix . '/' . rawurlencode($postsSlug) . '/' . rawurlencode($page['slug']);
-                $xml[] = self::buildUrlNode($url, $date, 'weekly', '0.7');
-            } else {
-                // Hierarchical Page URL: /lang/parent/child
-                $path = self::resolvePagePath((int)$page['id'], $pageLookup);
-                $url = $siteUrl . $langPrefix . '/' . $path;
-                $priority = ($page['parent_id'] == 0) ? '0.8' : '0.6';
-                $xml[] = self::buildUrlNode($url, $date, 'weekly', $priority);
-            }
+            $url = PageUrl::absolute($page, $pageLookup);
+            $priority = ($page['type'] === 'post' || (int) $page['parent_id'] === 0) ? '0.7' : '0.6';
+            $xml[] = self::buildUrlNode($url, $date, 'weekly', $priority);
         }
 
         // 3. Blog Tag Archives
@@ -116,7 +138,7 @@ public static function generateRobotsTxt(): bool {
         ");
         while ($tag = $tagStmt->fetch(\PDO::FETCH_ASSOC)) {
             $tagDate = !empty($tag['last_mod']) ? date('Y-m-d', strtotime($tag['last_mod'])) : date('Y-m-d');
-            $tagUrl = $siteUrl . ($isMultilingual ? '/' . $defaultLang : '') . '/' . rawurlencode($postsSlug) . '/tag/' . rawurlencode($tag['slug']);
+            $tagUrl = $siteUrl . '/' . rawurlencode($postsSlug) . '/tag/' . rawurlencode($tag['slug']);
             $xml[] = self::buildUrlNode($tagUrl, $tagDate, 'weekly', '0.5');
         }
 
@@ -131,7 +153,7 @@ public static function generateRobotsTxt(): bool {
         ");
         while ($category = $categoryStmt->fetch(\PDO::FETCH_ASSOC)) {
             $categoryDate = !empty($category['last_mod']) ? date('Y-m-d', strtotime($category['last_mod'])) : date('Y-m-d');
-            $categoryUrl = $siteUrl . ($isMultilingual ? '/' . $defaultLang : '') . '/' . rawurlencode($postsSlug) . '/category/' . rawurlencode($category['slug']);
+            $categoryUrl = $siteUrl . '/' . rawurlencode($postsSlug) . '/category/' . rawurlencode($category['slug']);
             $xml[] = self::buildUrlNode($categoryUrl, $categoryDate, 'weekly', '0.5');
         }
 

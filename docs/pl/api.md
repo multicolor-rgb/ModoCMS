@@ -163,7 +163,7 @@ Pola:
 | `translation_group` | nie | Grupuje tłumaczenia; generowany, gdy pusty. |
 | `featured_image` | nie | Ścieżka mediów lub URL. |
 | `meta_title`, `meta_description` | nie | Pola SEO. |
-| `published_at` | nie | `YYYY-MM-DD HH:MM:SS`; przyszła data planuje publikację. |
+| `published_at` | nie | `YYYY-MM-DD HH:MM:SS` w UTC; jawne przesunięcie (`2026-12-01T09:00:00+01:00`) jest respektowane. Przyszła data planuje publikację. |
 | `meta` | nie | Pola niestandardowe. Wartość może być skalarem lub `{ "type": …, "value": … }`. |
 
 Dozwolone typy pól: `text`, `textarea`, `number`, `checkbox`, `boolean`,

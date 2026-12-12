@@ -16,9 +16,31 @@ $user = Auth::user();
 $msg = '';
 $err = '';
 
+/**
+ * Re-authentication for sensitive account changes: the current password or a
+ * valid TOTP code when 2FA is enabled.
+ */
+$verifyReauth = static function (string $password, string $code) use ($db): bool {
+    $stmt = $db->prepare("SELECT password_hash, totp_secret, totp_enabled FROM users WHERE id = :id LIMIT 1");
+    $stmt->execute([':id' => Auth::id()]);
+    $row = $stmt->fetch() ?: [];
+
+    if ($password !== '' && !empty($row['password_hash']) && password_verify($password, (string) $row['password_hash'])) {
+        return true;
+    }
+
+    return $code !== ''
+        && (int) ($row['totp_enabled'] ?? 0) === 1
+        && !empty($row['totp_secret'])
+        && \Core\Totp::verify((string) $row['totp_secret'], $code);
+};
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['action'] === 'generate_api_token') {
     if (!Security::verifyCsrfToken($_POST['csrf_token'] ?? '')) die('Invalid CSRF');
 
+    if (!$verifyReauth((string) ($_POST['current_password'] ?? ''), trim((string) ($_POST['totp_code'] ?? '')))) {
+        $err = __('Confirm your current password or authentication code to continue.');
+    } else {
     $newToken = 'cms_' . bin2hex(random_bytes(24));
     $lifetimeDays = max(0, (int)\Core\Router::getOption('api_token_lifetime_days', '0'));
     $expires = $lifetimeDays > 0 ? date('Y-m-d H:i:s', time() + ($lifetimeDays * 86400)) : null;
@@ -35,6 +57,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
     $msg = __('Generated new API token. Copy it now - it will not be shown again.');
     \Core\Audit::log('api.token.generate', 'user:' . Auth::id());
     $user = Auth::user();
+    }
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && (!isset($_POST['action']) || $_POST['action'] === 'save_profile')) {
@@ -46,8 +69,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && (!isset($_POST['action']) || $_POST
     $adminTheme = in_array($adminTheme, ['auto', 'light', 'dark'], true) ? $adminTheme : 'auto';
     $newPass = $_POST['new_password'] ?? '';
     $confirmPass = $_POST['confirm_password'] ?? '';
+    $emailChanged = strcasecmp($email, (string) ($user['email'] ?? '')) !== 0;
+    $sensitiveChange = $emailChanged || $newPass !== '';
 
-    if (filter_var($email, FILTER_VALIDATE_EMAIL)) {
+    if ($sensitiveChange && !$verifyReauth((string) ($_POST['current_password'] ?? ''), trim((string) ($_POST['totp_code'] ?? '')))) {
+        $err = __('Confirm your current password or authentication code to continue.');
+    } elseif (filter_var($email, FILTER_VALIDATE_EMAIL)) {
         try {
             $stmt = $db->prepare("UPDATE users SET email = :e, admin_lang = :l, admin_theme = :theme WHERE id = :id");
             $stmt->execute([':e' => $email, ':l' => $adminLang, ':theme' => $adminTheme, ':id' => Auth::id()]);
@@ -130,10 +157,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'confi
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'disable_2fa') {
     if (!Security::verifyCsrfToken($_POST['csrf_token'] ?? '')) die('Invalid CSRF');
-    $db->prepare("UPDATE users SET totp_secret = NULL, totp_enabled = 0 WHERE id = :id")->execute([':id' => Auth::id()]);
-    $totpEnabled = false;
-    $pendingSecret = '';
-    $msg = __('Two-factor authentication has been disabled.');
+    if (!$verifyReauth((string) ($_POST['current_password'] ?? ''), trim((string) ($_POST['totp_code'] ?? '')))) {
+        $err = __('Confirm your current password or authentication code to continue.');
+    } else {
+        $db->prepare("UPDATE users SET totp_secret = NULL, totp_enabled = 0 WHERE id = :id")->execute([':id' => Auth::id()]);
+        $totpEnabled = false;
+        $pendingSecret = '';
+        $msg = __('Two-factor authentication has been disabled.');
+        \Core\Audit::log('2fa.disable', 'user:' . Auth::id());
+    }
 }
 
 $totpUri = '';
@@ -223,6 +255,19 @@ require_once __DIR__ . '/views/header.php';
                     <label class="form-label" for="confirm_password"><?= _e('Confirm New Password') ?></label>
                     <input class="form-control" type="password" id="confirm_password" name="confirm_password">
                 </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="profile_current_password"><?= _e('Current Password') ?></label>
+                    <input class="form-control" type="password" id="profile_current_password" name="current_password" autocomplete="current-password">
+                    <small style="font-size: 11px; color: var(--text-muted);"><?= _e('Required only when changing your e-mail or password.') ?></small>
+                </div>
+
+                <?php if ($totpEnabled): ?>
+                <div class="form-group">
+                    <label class="form-label" for="profile_totp_code"><?= _e('Authentication Code') ?></label>
+                    <input class="form-control" type="text" id="profile_totp_code" name="totp_code" inputmode="numeric" autocomplete="one-time-code">
+                </div>
+                <?php endif; ?>
             </div>
 
             <button type="submit" class="btn btn-primary"><?= _e('Save Profile Changes') ?></button>
@@ -253,6 +298,18 @@ require_once __DIR__ . '/views/header.php';
                     <input class="form-control" type="text" value="" placeholder="<?= _e('No active token') ?>" readonly style="background: #f8fafc; font-size: 12px;">
                 <?php endif; ?>
             </div>
+
+            <div class="form-group">
+                <label class="form-label" for="api_current_password"><?= _e('Current Password') ?></label>
+                <input class="form-control" type="password" id="api_current_password" name="current_password" autocomplete="current-password">
+            </div>
+
+            <?php if ($totpEnabled): ?>
+            <div class="form-group">
+                <label class="form-label" for="api_totp_code"><?= _e('Authentication Code') ?></label>
+                <input class="form-control" type="text" id="api_totp_code" name="totp_code" inputmode="numeric" autocomplete="one-time-code">
+            </div>
+            <?php endif; ?>
 
             <button type="submit" class="btn btn-secondary" style="width: 100%;"
                     data-confirm
@@ -293,6 +350,14 @@ require_once __DIR__ . '/views/header.php';
               data-confirm-danger>
             <input type="hidden" name="action" value="disable_2fa">
             <input type="hidden" name="csrf_token" value="<?= Security::generateCsrfToken() ?>">
+            <div class="form-group" style="max-width: 360px;">
+                <label class="form-label" for="disable_current_password"><?= _e('Current Password') ?></label>
+                <input class="form-control" type="password" id="disable_current_password" name="current_password" autocomplete="current-password">
+            </div>
+            <div class="form-group" style="max-width: 360px;">
+                <label class="form-label" for="disable_totp_code"><?= _e('Authentication Code') ?></label>
+                <input class="form-control" type="text" id="disable_totp_code" name="totp_code" inputmode="numeric" autocomplete="one-time-code">
+            </div>
             <button type="submit" class="btn btn-danger-ghost"><?= _e('Disable 2FA') ?></button>
         </form>
     <?php else: ?>

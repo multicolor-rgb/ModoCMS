@@ -798,6 +798,34 @@ if (!function_exists('content_excerpt')) {
     }
 }
 
+/**
+ * Compact page-number window for archive pagination. A zero represents an
+ * ellipsis between two ranges.
+ *
+ * @return array<int,int>
+ */
+if (!function_exists('modo_pagination_numbers')) {
+    function modo_pagination_numbers(int $current, int $total, int $radius = 2): array {
+        $total = max(1, $total);
+        $current = max(1, min($current, $total));
+        $numbers = [];
+        $last = 0;
+
+        for ($page = 1; $page <= $total; $page++) {
+            if ($page !== 1 && $page !== $total && abs($page - $current) > $radius) {
+                continue;
+            }
+            if ($last > 0 && $page - $last > 1) {
+                $numbers[] = 0;
+            }
+            $numbers[] = $page;
+            $last = $page;
+        }
+
+        return $numbers;
+    }
+}
+
 if (class_exists('Core\\Hooks')) {
     Hooks::addFilter('the_content', 'render_snippets', 5);
 }

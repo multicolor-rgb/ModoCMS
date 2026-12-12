@@ -1,7 +1,6 @@
-# Release notes for Modo CMS 3.7.0.
 # Builds a clean Modo CMS distribution and publishes it as a GitHub Release.
-# The archive comes from `git archive`, so .gitattributes export-ignore rules
-# keep CI/site/tooling out of the package. Trigger by pushing a tag (v*.*.*).
+# A release is only published when lint, translation audit and the smoke test
+# pass, and when core/Version.php matches the pushed tag.
 name: Release
 
 on:
@@ -11,14 +10,49 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Existing tag to release (e.g. v2.0.0)'
+        description: 'Existing tag to release (e.g. v4.0.0)'
         required: true
 
 permissions:
   contents: write
 
 jobs:
+  test:
+    name: Test release candidate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: pdo_sqlite, sqlite3, mbstring, gd, dom, zip
+          coverage: none
+
+      - name: PHP syntax check
+        run: |
+          failed=0
+          while IFS= read -r -d '' file; do
+            if ! php -l "$file" >/dev/null; then
+              failed=1
+            fi
+          done < <(find . -name '*.php' -not -path './.git/*' -print0)
+          exit "$failed"
+
+      - name: Translation audit
+        run: php tools/i18n-audit.php
+
+      - name: Regression tests
+        run: |
+          php tests/slug.php
+          php tests/category-tree.php
+          php tests/plugin-catalog.php
+          bash tests/smoke.sh
+
   release:
+    name: Publish release
+    needs: test
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -26,54 +60,108 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Resolve version
+      - name: Resolve and verify version
         id: v
         run: |
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            echo "tag=${{ inputs.tag }}" >> "$GITHUB_OUTPUT"
+            TAG="${{ inputs.tag }}"
           else
-            echo "tag=${GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"
+            TAG="${GITHUB_REF_NAME}"
+          fi
+          VERSION="${TAG#v}"
+          CODE_VERSION="$(php -r 'require "core/Version.php"; echo \Core\Version::comparable();')"
+
+          if [ -z "$TAG" ]; then
+            echo "No tag supplied." >&2
+            exit 1
+          fi
+          if [ "$CODE_VERSION" != "$VERSION" ]; then
+            echo "core/Version.php is $CODE_VERSION but the tag is $TAG." >&2
+            exit 1
           fi
 
-      - name: Build clean archive
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Build clean archive and checksums
         run: |
           TAG="${{ steps.v.outputs.tag }}"
           git archive --format=zip --prefix="ModoCMS-${TAG}/" -o "ModoCMS-${TAG}.zip" "${TAG}"
-          echo "Built ModoCMS-${TAG}.zip"
+          sha256sum "ModoCMS-${TAG}.zip" > SHA256SUMS
           unzip -l "ModoCMS-${TAG}.zip" | tail -5
+          cat SHA256SUMS
+
+      - name: Sign checksums (optional)
+        env:
+          RELEASE_SIGNING_KEY: ${{ secrets.RELEASE_SIGNING_KEY }}
+        run: |
+          if [ -z "$RELEASE_SIGNING_KEY" ]; then
+            echo "No RELEASE_SIGNING_KEY configured; publishing checksums only."
+            exit 0
+          fi
+          php -r '
+            $key = base64_decode(getenv("RELEASE_SIGNING_KEY"), true);
+            if (!is_string($key) || strlen($key) !== SODIUM_CRYPTO_SIGN_SECRETKEYBYTES) {
+                fwrite(STDERR, "Invalid RELEASE_SIGNING_KEY\n");
+                exit(1);
+            }
+            $sums = file_get_contents("SHA256SUMS");
+            $sig = sodium_crypto_sign_detached($sums, $key);
+            file_put_contents("SHA256SUMS.sig", base64_encode($sig) . "\n");
+          '
+
+      - name: Generate release notes from the changelog
+        run: |
+          VERSION="${{ steps.v.outputs.version }}"
+          section() {
+            awk -v ver="$1" '
+              index($0, "## [" ver "]") == 1 { flag=1; next }
+              flag && index($0, "## [") == 1 { exit }
+              flag { print }
+            ' "$2"
+          }
+
+          section "$VERSION" CHANGELOG.en.md > /tmp/changelog-en.md
+          section "$VERSION" CHANGELOG.md > /tmp/changelog-pl.md
+
+          if [ ! -s /tmp/changelog-en.md ] && [ ! -s /tmp/changelog-pl.md ]; then
+            echo "No changelog section found for ${VERSION}." >&2
+            exit 1
+          fi
+
+          {
+            echo "**Modo CMS** — a lightweight, fast and modular CMS built on PHP 8 and SQLite3."
+            echo
+            echo "### What's new in ${VERSION}"
+            cat /tmp/changelog-en.md
+            echo
+            echo "### Najważniejsze zmiany w ${VERSION}"
+            cat /tmp/changelog-pl.md
+            echo
+            echo "Full changelog: [CHANGELOG.md](CHANGELOG.md) · [CHANGELOG.en.md](CHANGELOG.en.md)"
+            echo
+            echo "### Install"
+            echo "1. Extract the archive into your web root (or a subdirectory)."
+            echo "2. Make \`data/\` and \`uploads/\` writable by the web server user."
+            echo "3. Open \`/install.php\` and follow the wizard, then delete it."
+            echo
+            echo "Requires PHP 8.0+ with \`pdo_sqlite\`, \`sqlite3\` and \`mbstring\`."
+            echo "No database server and no CDN needed. Licensed under MIT."
+            echo
+            echo "**Instalacja (PL)**"
+            echo "1. Rozpakuj archiwum w katalogu głównym (lub podkatalogu)."
+            echo "2. Nadaj prawa zapisu katalogom \`data/\` i \`uploads/\`."
+            echo "3. Otwórz \`/install.php\`, przejdź kreator i usuń plik."
+          } > release-notes.md
 
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.v.outputs.tag }}
           name: Modo CMS ${{ steps.v.outputs.tag }}
-          generate_release_notes: true
+          body_path: release-notes.md
+          generate_release_notes: false
           make_latest: true
-          files: ModoCMS-*.zip
-          body: |
-            **Modo CMS** — a lightweight, fast and modular CMS built on PHP 8 and SQLite3.
-
-            ### What's new in 3.7.0
-            - **Field ordering:** drag or arrow controls for page type fields and custom field settings, persisted in the database.
-            - **Polish slug transliteration:** ą, ć, ę, ł, ń, ó, ś, ź and ż become readable ASCII slugs, together with other common Latin diacritics.
-            - **Consistent slugs:** the shared slugifier is used by pages, page types, categories, menus, tags, snippets, the API and plugins.
-
-            ### Najważniejsze zmiany w 3.7.0
-            - **Kolejność pól:** przeciąganie lub strzałki dla pól typów stron i ustawień pól niestandardowych, zapisywane w bazie.
-            - **Polskie slugi:** ą, ć, ę, ł, ń, ó, ś, ź i ż zamieniają się na czytelne znaki ASCII, podobnie jak inne znaki łacińskie.
-            - **Spójne slugi:** wspólny mechanizm działa dla stron, typów stron, kategorii, menu, tagów, snippetów, API i pluginów.
-
-            Pełna lista zmian: [CHANGELOG.md](CHANGELOG.md).
-
-            ### Install
-            1. Extract the archive into your web root (or a subdirectory).
-            2. Make `data/` and `uploads/` writable by the web server user.
-            3. Open `/install.php` and follow the wizard, then delete it.
-
-            Requires PHP 8.0+ with `pdo_sqlite`, `sqlite3` and `mbstring`.
-            No database server and no CDN needed. Licensed under MIT.
-
-            **Instalacja (PL)**
-            1. Rozpakuj archiwum w katalogu głównym (lub podkatalogu).
-            2. Nadaj prawa zapisu katalogom `data/` i `uploads/`.
-            3. Otwórz `/install.php`, przejdź kreator i usuń plik.
+          files: |
+            ModoCMS-*.zip
+            SHA256SUMS*

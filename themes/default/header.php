@@ -5,6 +5,7 @@
  */
 if (!function_exists('site_title')) { die('Modo CMS theme'); }
 $themeUrl = htmlspecialchars(get_theme_url(), ENT_QUOTES, 'UTF-8');
+$sharedUrl = htmlspecialchars(rtrim(site_url('assets', false), '/'), ENT_QUOTES, 'UTF-8');
 ?>
 <!DOCTYPE html>
 <html lang="<?= htmlspecialchars(\Core\I18n::getLocale(), ENT_QUOTES, 'UTF-8') ?>" data-bs-theme="light">
@@ -15,9 +16,8 @@ $themeUrl = htmlspecialchars(get_theme_url(), ENT_QUOTES, 'UTF-8');
 
     <?php theme_head(); ?>
 
-    <link rel="preconnect" href="https://cdn.jsdelivr.net">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="<?= $sharedUrl ?>/vendor/bootstrap/css/bootstrap.min.css">
+    <link rel="stylesheet" href="<?= $sharedUrl ?>/vendor/bootstrap-icons/bootstrap-icons.min.css">
     <link rel="stylesheet" href="<?= $themeUrl ?>/assets/css/style.css">
 </head>
 <body class="modo-theme modo-bootstrap-light d-flex flex-column min-vh-100">

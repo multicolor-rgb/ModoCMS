@@ -15,6 +15,9 @@ $db = Database::getConnection();
 $currentType = $_GET['type'] ?? 'all';
 $currentLang = $_GET['lang'] ?? 'all';
 $currentPageType = isset($_GET['page_type']) ? (int) $_GET['page_type'] : 0;
+$searchQuery = trim((string) ($_GET['q'] ?? ''));
+$currentPage = max(1, (int) ($_GET['pg'] ?? 1));
+$perPage = 50;
 $showTrash = (($_GET['trash'] ?? '') === '1');
 if ($showTrash) {
     // The trash view is a flat list of every deleted document. Type and
@@ -158,24 +161,28 @@ function deleteDocumentCascade(\PDO $db, int $delId, array $lookup, bool $enforc
         return false;
     }
 
-    // 1. Zbuduj możliwe warianty URL strony, które mogły trafić do nawigacji
+    // 1. Zbuduj możliwe warianty URL strony, które mogły trafić do nawigacji.
+    // Menu items do not store a language, so an unprefixed URL may belong to
+    // the default language. A non-default page must only remove its prefixed
+    // menu entries, otherwise deleting the EN page would delete the PL link.
     $candidateUrls = [];
     $rawSlug = $pageToDelete['slug'];
-    $candidateUrls[] = '/' . $rawSlug;
-    $candidateUrls[] = $rawSlug;
-
     $hierarchicalPath = resolveFullSlug($pageToDelete, $lookup);
-    $candidateUrls[] = $hierarchicalPath;
-    $candidateUrls[] = ltrim($hierarchicalPath, '/');
+    $isMultilingual = \Core\Router::getOption('multilingual_frontend', '0') === '1';
+    $defaultLang = \Core\I18n::getDefaultLocale();
+    $pageLang = (string) ($pageToDelete['lang'] ?? '');
+    $langPrefix = ($isMultilingual && $pageLang !== '' && $pageLang !== $defaultLang)
+        ? '/' . $pageLang
+        : '';
 
-    if (!empty($pageToDelete['lang'])) {
-        $candidateUrls[] = '/' . $pageToDelete['lang'] . $hierarchicalPath;
-        $candidateUrls[] = '/' . $pageToDelete['lang'] . '/' . $rawSlug;
-    }
+    $candidateUrls[] = $langPrefix . '/' . $rawSlug;
+    $candidateUrls[] = ltrim($langPrefix . '/' . $rawSlug, '/');
+    $candidateUrls[] = $langPrefix . $hierarchicalPath;
+    $candidateUrls[] = ltrim($langPrefix . $hierarchicalPath, '/');
 
     if ($rawSlug === 'home') {
-        $candidateUrls[] = '/';
-        $candidateUrls[] = '';
+        $candidateUrls[] = $langPrefix === '' ? '/' : $langPrefix . '/';
+        $candidateUrls[] = ltrim($langPrefix, '/');
     }
 
     $candidateUrls = array_values(array_unique(array_filter($candidateUrls)));
@@ -192,8 +199,10 @@ function deleteDocumentCascade(\PDO $db, int $delId, array $lookup, bool $enforc
         }
     }
 
-    // 3. Usuń powiązane tagi oraz sam dokument
-    $db->prepare("DELETE FROM page_tags WHERE page_id = :id")->execute([':id' => $delId]);
+    // 3. Usuń powiązane dane (rewizje nie mają klucza obcego) oraz dokument
+    foreach (['page_tags', 'page_categories', 'page_meta', 'page_revisions'] as $table) {
+        $db->prepare("DELETE FROM {$table} WHERE page_id = :id")->execute([':id' => $delId]);
+    }
     $db->prepare("DELETE FROM pages WHERE id = :id")->execute([':id' => $delId]);
 
     // 4. Jeśli usunięta strona była ustawiona jako Homepage lub Blog w settings - wyczyść konfigurację
@@ -240,9 +249,14 @@ if (in_array($pageAction, ['delete', 'restore', 'force_delete'], true)
         $owned->execute([':id' => $delId]);
         $authorId = $owned->fetchColumn();
         if ($authorId !== false && (Auth::can('edit_others_pages') || (int)$authorId === Auth::id())) {
-            $db->prepare("UPDATE pages SET deleted_at = CURRENT_TIMESTAMP WHERE id = :id")
-                ->execute([':id' => $delId]);
-            \Core\Audit::log('page.trash', 'page:' . $delId);
+            // Trash the whole subtree together. The shared trash_group lets the
+            // restore action bring exactly those documents back.
+            $ids = array_merge([$delId], \Core\PageTree::descendantIds($delId));
+            $group = bin2hex(random_bytes(8));
+            $placeholders = implode(',', array_fill(0, count($ids), '?'));
+            $db->prepare("UPDATE pages SET deleted_at = CURRENT_TIMESTAMP, trash_group = ? WHERE id IN ($placeholders)")
+                ->execute(array_merge([$group], $ids));
+            \Core\Audit::log('page.trash', 'page:' . $delId, ['descendants' => count($ids) - 1]);
             if (class_exists('Core\PageCache')) {
                 \Core\PageCache::purge();
             }
@@ -256,8 +270,28 @@ if (in_array($pageAction, ['delete', 'restore', 'force_delete'], true)
 
     if ($pageAction === 'restore') {
         Auth::requireCapability('delete_pages');
-        $db->prepare("UPDATE pages SET deleted_at = NULL, updated_at = CURRENT_TIMESTAMP WHERE id = :id")
-            ->execute([':id' => $delId]);
+        $ownerStmt = $db->prepare("SELECT author_id FROM pages WHERE id = :id AND deleted_at IS NOT NULL LIMIT 1");
+        $ownerStmt->execute([':id' => $delId]);
+        $ownerId = $ownerStmt->fetchColumn();
+        if ($ownerId === false || (!Auth::can('edit_others_pages') && (int) $ownerId !== Auth::id())) {
+            header('Location: pages.php?trash=1&lang=' . urlencode($returnLang) . '&owner_denied=1');
+            exit;
+        }
+
+        $groupStmt = $db->prepare("SELECT trash_group FROM pages WHERE id = :id AND deleted_at IS NOT NULL LIMIT 1");
+        $groupStmt->execute([':id' => $delId]);
+        $group = $groupStmt->fetchColumn();
+        if ($group === false) {
+            header('Location: pages.php?trash=1&lang=' . urlencode($returnLang) . '&not_trashed=1');
+            exit;
+        }
+        if (is_string($group) && $group !== '') {
+            $db->prepare("UPDATE pages SET deleted_at = NULL, trash_group = NULL, updated_at = CURRENT_TIMESTAMP WHERE id = :id OR trash_group = :group")
+                ->execute([':id' => $delId, ':group' => $group]);
+        } else {
+            $db->prepare("UPDATE pages SET deleted_at = NULL, trash_group = NULL, updated_at = CURRENT_TIMESTAMP WHERE id = :id")
+                ->execute([':id' => $delId]);
+        }
         \Core\Audit::log('page.restore', 'page:' . $delId);
         if (class_exists('Core\PageCache')) {
             \Core\PageCache::purge();
@@ -271,11 +305,27 @@ if (in_array($pageAction, ['delete', 'restore', 'force_delete'], true)
 
     if ($pageAction === 'force_delete') {
         Auth::requireCapability('delete_pages');
-        \Core\Audit::log('page.delete', 'page:' . $delId);
-        if (deleteDocumentCascade($db, $delId, $lookupPages)) {
-            if (class_exists('Core\Sitemap')) {
-                try { Sitemap::generate(); } catch (\Throwable $e) {}
+
+        // Permanent deletion is only allowed for documents already in trash.
+        $trashStmt = $db->prepare("SELECT deleted_at FROM pages WHERE id = :id LIMIT 1");
+        $trashStmt->execute([':id' => $delId]);
+        $deletedAt = $trashStmt->fetchColumn();
+        if ($deletedAt === false || $deletedAt === null) {
+            header('Location: pages.php?lang=' . urlencode($returnLang) . '&not_trashed=1');
+            exit;
+        }
+
+        $ids = array_merge([$delId], \Core\PageTree::descendantIds($delId, true));
+        foreach (array_unique($ids) as $deleteId) {
+            if (deleteDocumentCascade($db, (int) $deleteId, $lookupPages)) {
+                \Core\Audit::log('page.delete', 'page:' . $deleteId);
             }
+        }
+        if (class_exists('Core\PageCache')) {
+            \Core\PageCache::purge();
+        }
+        if (class_exists('Core\Sitemap')) {
+            try { Sitemap::generate(); } catch (\Throwable $e) {}
         }
         header('Location: pages.php?trash=1&lang=' . urlencode($returnLang) . '&deleted=1');
         exit;
@@ -346,18 +396,51 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'bulk_
             Auth::requireCapability('manage_pages');
             $newLang = trim((string)($_POST['bulk_lang'] ?? ''));
             if ($newLang !== '' && array_key_exists($newLang, \Core\I18n::getAvailableLanguages())) {
-                $params = $baseParams + [':lang' => $newLang];
-                $stmt = $db->prepare("UPDATE pages SET lang = :lang, updated_at = CURRENT_TIMESTAMP WHERE id IN ($inClause)$ownershipClause");
-                $stmt->execute($params);
-                $affected = $stmt->rowCount();
-                $bulkResult = 'updated';
+                $skipped = 0;
+                try {
+                    $db->beginTransaction();
+                    $rowStmt = $db->prepare("SELECT id, slug, author_id FROM pages WHERE id = :id AND deleted_at IS NULL LIMIT 1");
+                    $updateStmt = $db->prepare("UPDATE pages SET slug = :slug, lang = :lang, updated_at = CURRENT_TIMESTAMP WHERE id = :id");
+                    foreach ($selectedIds as $moveId) {
+                        $rowStmt->execute([':id' => $moveId]);
+                        $row = $rowStmt->fetch();
+                        if (!$row) {
+                            $skipped++;
+                            continue;
+                        }
+                        if (!Auth::can('edit_others_pages') && (int) $row['author_id'] !== Auth::id()) {
+                            $skipped++;
+                            continue;
+                        }
+
+                        // Never silently rename a slug that is already used in
+                        // the target language; report it as skipped instead.
+                        $newSlug = \Core\PageSlug::unique((string) $row['slug'], $newLang, (int) $row['id']);
+                        if ($newSlug !== (string) $row['slug']) {
+                            $skipped++;
+                            continue;
+                        }
+
+                        $updateStmt->execute([':slug' => $newSlug, ':lang' => $newLang, ':id' => (int) $row['id']]);
+                        $affected += $updateStmt->rowCount();
+                    }
+                    $db->commit();
+                    $bulkResult = 'updated';
+                } catch (\Throwable $e) {
+                    if ($db->inTransaction()) {
+                        $db->rollBack();
+                    }
+                    \Core\Logger::exception($e, 'Bulk language change failed');
+                    $bulkResult = 'none';
+                }
             }
         }
     }
 
     header('Location: pages.php?type=' . urlencode($currentType) . '&lang=' . urlencode($currentLang)
         . ($currentPageType > 0 ? '&page_type=' . $currentPageType : '')
-        . ($showTrash ? '&trash=1' : '') . '&bulk=' . urlencode($bulkResult) . '&count=' . (int)$affected);
+        . ($showTrash ? '&trash=1' : '') . '&bulk=' . urlencode($bulkResult) . '&count=' . (int)$affected
+        . '&skipped=' . (int) ($skipped ?? 0));
     exit;
 }
 
@@ -397,16 +480,43 @@ if (!Auth::can('edit_others_pages')) {
     $conditions[] = "p.author_id = :aid";
     $params[':aid'] = Auth::id();
 }
-if (!empty($conditions)) {
-    $sql .= " WHERE " . implode(" AND ", $conditions);
+if ($searchQuery !== '') {
+    $conditions[] = "(p.title LIKE :q OR p.slug LIKE :q)";
+    $params[':q'] = '%' . $searchQuery . '%';
 }
+$whereSql = !empty($conditions) ? ' WHERE ' . implode(' AND ', $conditions) : '';
 
+// Count first so the list can be paginated on the server.
+$countStmt = $db->prepare("SELECT COUNT(*) FROM pages p LEFT JOIN page_types pt ON pt.id = p.page_type_id" . $whereSql);
+$countStmt->execute($params);
+$totalItems = (int) $countStmt->fetchColumn();
+$totalPages = max(1, (int) ceil($totalItems / $perPage));
+$currentPage = min($currentPage, $totalPages);
+$offset = ($currentPage - 1) * $perPage;
+
+$sql .= $whereSql;
 $sql .= " ORDER BY " . ($canReorder
     ? "p.sort_order ASC, p.updated_at DESC, p.id DESC"
-    : "p.updated_at DESC");
+    : "p.updated_at DESC, p.id DESC");
+$sql .= " LIMIT :limit OFFSET :offset";
 $stmt = $db->prepare($sql);
-$stmt->execute($params);
+foreach ($params as $key => $value) {
+    $stmt->bindValue($key, $value, is_int($value) ? \PDO::PARAM_INT : \PDO::PARAM_STR);
+}
+$stmt->bindValue(':limit', $perPage, \PDO::PARAM_INT);
+$stmt->bindValue(':offset', $offset, \PDO::PARAM_INT);
+$stmt->execute();
 $items = $stmt->fetchAll();
+
+$listParams = [
+    'type' => $showTrash ? 'all' : $currentType,
+    'lang' => $currentLang,
+    'trash' => $showTrash ? '1' : '',
+    'page_type' => $currentPageType > 0 ? (string) $currentPageType : '',
+    'q' => $searchQuery,
+];
+$listParams = array_filter($listParams, static fn (string $value): bool => $value !== '');
+$listUrl = 'pages.php?' . http_build_query($listParams);
 
 // Pages use parent_id for hierarchy; posts are always roots. Trash stays flat
 // so mixed deleted/restored states do not create confusing branches.
@@ -477,6 +587,9 @@ require_once __DIR__ . '/views/header.php';
 <?php if (isset($_GET['bulk']) && $_GET['bulk'] !== 'none'): ?>
     <div class="card" style="border-left: 4px solid var(--success, #10b981); background: rgba(16, 185, 129, 0.08); padding: 12px 16px; margin-bottom: 20px; color: #34d399; font-weight: 500;">
         <?= _e('Bulk action applied to') ?> <strong><?= (int)($_GET['count'] ?? 0) ?></strong> <?= _e('item(s).') ?>
+        <?php if ((int) ($_GET['skipped'] ?? 0) > 0): ?>
+            <span style="display: block; margin-top: 4px; font-size: 12px;"><?= sprintf(_e('%d item(s) were skipped because the target slug already exists.'), (int) $_GET['skipped']) ?></span>
+        <?php endif; ?>
     </div>
 <?php endif; ?>
 
@@ -507,6 +620,14 @@ require_once __DIR__ . '/views/header.php';
 
     <!-- Quick Language Filter -->
     <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+        <form method="GET" action="pages.php" style="display: flex; align-items: center; gap: 6px;">
+            <input type="hidden" name="type" value="<?= htmlspecialchars($showTrash ? 'all' : (string) $currentType, ENT_QUOTES, 'UTF-8') ?>">
+            <input type="hidden" name="lang" value="<?= htmlspecialchars((string) $currentLang, ENT_QUOTES, 'UTF-8') ?>">
+            <?php if ($showTrash): ?><input type="hidden" name="trash" value="1"><?php endif; ?>
+            <?php if ($currentPageType > 0): ?><input type="hidden" name="page_type" value="<?= (int) $currentPageType ?>"><?php endif; ?>
+            <input class="form-control" type="search" name="q" value="<?= Security::sanitize($searchQuery) ?>" placeholder="<?= _e('Search title or slug...') ?>" style="width: 210px; padding: 5px 10px; font-size: 12px;">
+            <button type="submit" class="btn btn-secondary" style="padding: 6px 12px; font-size: 12px;"><?= _e('Search') ?></button>
+        </form>
         <?php if (!empty($pageTypes) && !$showTrash): ?>
             <div style="display: flex; align-items: center; gap: 8px;">
                 <span style="font-size: 12px; color: var(--text-muted);"><?= _e('Page type:') ?></span>
@@ -732,6 +853,29 @@ require_once __DIR__ . '/views/header.php';
         </tbody>
     </table>
 </div>
+
+<?php if ($totalPages > 1): ?>
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 4px 0 24px;">
+    <span style="font-size: 12px; color: var(--text-muted);">
+        <?= htmlspecialchars(sprintf(__('Page %1$d of %2$d (%3$d items)'), $currentPage, $totalPages, $totalItems), ENT_QUOTES, 'UTF-8') ?>
+    </span>
+    <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+        <?php if ($currentPage > 1): ?>
+            <a class="btn btn-secondary" style="padding: 5px 11px; font-size: 12px;" href="<?= htmlspecialchars($listUrl . '&pg=' . ($currentPage - 1), ENT_QUOTES, 'UTF-8') ?>">&larr;</a>
+        <?php endif; ?>
+        <?php
+        $startPage = max(1, $currentPage - 2);
+        $endPage = min($totalPages, $currentPage + 2);
+        for ($pageNumber = $startPage; $pageNumber <= $endPage; $pageNumber++):
+        ?>
+            <a class="btn <?= $pageNumber === $currentPage ? 'btn-primary' : 'btn-secondary' ?>" style="padding: 5px 11px; font-size: 12px;" href="<?= htmlspecialchars($listUrl . '&pg=' . $pageNumber, ENT_QUOTES, 'UTF-8') ?>"><?= $pageNumber ?></a>
+        <?php endfor; ?>
+        <?php if ($currentPage < $totalPages): ?>
+            <a class="btn btn-secondary" style="padding: 5px 11px; font-size: 12px;" href="<?= htmlspecialchars($listUrl . '&pg=' . ($currentPage + 1), ENT_QUOTES, 'UTF-8') ?>">&rarr;</a>
+        <?php endif; ?>
+    </div>
+</div>
+<?php endif; ?>
 </form>
 
 <!-- Modal potwierdzenia usunięcia -->

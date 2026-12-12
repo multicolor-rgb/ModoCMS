@@ -11,23 +11,34 @@ declare(strict_types=1);
 
 header('Content-Type: application/json; charset=utf-8');
 
-if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'OPTIONS') {
-    header('Access-Control-Allow-Origin: *');
+require_once __DIR__ . '/../core/bootstrap.php';
+
+// CORS is limited to the site origin and explicitly configured integrations.
+// Bearer authentication does not need a wildcard, and a wildcard would let any
+// page on the internet call the API from a visitor's browser.
+$requestOrigin = trim((string) ($_SERVER['HTTP_ORIGIN'] ?? ''));
+$allowedOrigins = array_filter(array_map(
+    static fn (string $origin): string => rtrim(trim($origin), '/'),
+    array_merge([\Core\Router::getSiteOrigin()], \Core\Config::getList('api_allowed_origins'))
+));
+$corsAllowed = $requestOrigin !== '' && in_array(rtrim($requestOrigin, '/'), $allowedOrigins, true);
+
+if ($corsAllowed) {
+    header('Access-Control-Allow-Origin: ' . $requestOrigin);
+    header('Vary: Origin');
     header('Access-Control-Allow-Methods: GET, POST, PUT, PATCH, DELETE, OPTIONS');
     header('Access-Control-Allow-Headers: Authorization, Content-Type');
+}
+
+if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'OPTIONS') {
     http_response_code(204);
     exit;
 }
 
-header('Access-Control-Allow-Origin: *');
-header('Access-Control-Allow-Methods: GET, POST, PUT, PATCH, DELETE, OPTIONS');
-header('Access-Control-Allow-Headers: Authorization, Content-Type');
-
-require_once __DIR__ . '/../core/bootstrap.php';
-
 use Core\Audit;
 use Core\Auth;
 use Core\Database;
+use Core\HtmlSanitizer;
 use Core\I18n;
 use Core\Logger;
 use Core\PageCache;
@@ -35,6 +46,7 @@ use Core\PageSlug;
 use Core\PageTypes;
 use Core\Security;
 use Core\Sitemap;
+use Core\Time;
 
 /** Sends a JSON response and stops the request. */
 function apiRespond(int $status, array $payload): void
@@ -71,20 +83,6 @@ function apiAuthenticate(): array
     $stmt = $db->prepare("SELECT id, username, role, api_token, api_token_expires FROM users WHERE api_token = :token LIMIT 1");
     $stmt->execute([':token' => $tokenHash]);
     $user = $stmt->fetch();
-
-    // Backwards compatibility: tokens generated before 3.0.9 were stored in
-    // plaintext. Upgrade them transparently on first use.
-    if (!$user) {
-        $legacy = $db->prepare("SELECT id, username, role, api_token, api_token_expires FROM users WHERE api_token = :token LIMIT 1");
-        $legacy->execute([':token' => $rawToken]);
-        $user = $legacy->fetch();
-
-        if ($user) {
-            $db->prepare("UPDATE users SET api_token = :hash WHERE id = :id")
-                ->execute([':hash' => $tokenHash, ':id' => (int)$user['id']]);
-            $user['api_token'] = $tokenHash;
-        }
-    }
 
     if (!$user) {
         apiError(401, 'Invalid API token.');
@@ -177,9 +175,10 @@ function apiPagePayload(array $page, array $meta = []): array
 }
 
 /** @return array<int,array{key:string,value:mixed,type:string}> */
-function apiMetaRows(array $input): array
+function apiMetaRows(array $input, string $role = 'author'): array
 {
     $rows = [];
+    $canUnfilteredHtml = Auth::roleCan($role, 'unfiltered_html');
     $meta = $input['meta'] ?? null;
     if (!is_array($meta)) {
         return $rows;
@@ -205,7 +204,12 @@ function apiMetaRows(array $input): array
             $type = 'boolean';
         }
 
-        $rows[] = ['key' => $key, 'value' => (string)$value, 'type' => $type];
+        $metaValue = (string) $value;
+        if (!$canUnfilteredHtml && in_array($type, ['text', 'textarea', 'html', 'richtext', 'tinymce'], true)) {
+            $metaValue = HtmlSanitizer::sanitize($metaValue);
+        }
+
+        $rows[] = ['key' => $key, 'value' => $metaValue, 'type' => $type];
     }
 
     return $rows;
@@ -386,6 +390,9 @@ try {
         }
 
         $content = (string)($input['content'] ?? '');
+        if (!Auth::roleCan($role, 'unfiltered_html')) {
+            $content = HtmlSanitizer::sanitize($content);
+        }
         $type = in_array($input['type'] ?? '', ['post', 'page'], true) ? (string)$input['type'] : 'post';
         $lang = apiLocale((string)($input['lang'] ?? I18n::getDefaultLocale()));
 
@@ -404,11 +411,8 @@ try {
             }
         }
 
-        $publishedAt = null;
-        if (!empty($input['published_at'])) {
-            $timestamp = strtotime((string)$input['published_at']);
-            $publishedAt = $timestamp !== false ? date('Y-m-d H:i:s', $timestamp) : null;
-        }
+        // API timestamps are UTC unless the caller supplies an explicit offset.
+        $publishedAt = Time::apiInputToUtc(isset($input['published_at']) ? (string) $input['published_at'] : null);
 
         $slug = trim((string)($input['slug'] ?? ''));
         if ($slug === '') {
@@ -416,6 +420,8 @@ try {
         }
         $slug = PageSlug::unique($slug !== '' ? $slug : 'entry', $lang);
 
+        $db->beginTransaction();
+        try {
         $stmt = $db->prepare("
             INSERT INTO pages (
                 title, slug, content, type, page_type_id, status, lang,
@@ -447,7 +453,15 @@ try {
         if ($pageTypeId > 0) {
             PageTypes::applyDefaults($newId, $pageTypeId);
         }
-        apiSaveMeta($newId, apiMetaRows($input));
+        apiSaveMeta($newId, apiMetaRows($input, $role));
+        $db->commit();
+        } catch (\Throwable $e) {
+            if ($db->inTransaction()) {
+                $db->rollBack();
+            }
+            Logger::exception($e, 'API create failed');
+            apiError(500, 'Could not create the entry.');
+        }
 
         $page = apiFetchPage($newId) ?: [];
         $createdPageType = $pageTypeId > 0 ? PageTypes::find($pageTypeId) : null;
@@ -485,6 +499,12 @@ try {
             apiError(403, 'You can only edit your own entries.');
         }
 
+        if (isset($input['updated_at'])
+            && (string) $input['updated_at'] !== ''
+            && (string) $input['updated_at'] !== (string) ($existing['updated_at'] ?? '')) {
+            apiError(409, 'This entry was changed by someone else. Fetch it again and retry.');
+        }
+
         $status = array_key_exists('status', $input)
             ? (in_array($input['status'], ['published', 'draft'], true) ? (string)$input['status'] : (string)$existing['status'])
             : (string)$existing['status'];
@@ -508,11 +528,18 @@ try {
 
         $publishedAt = $existing['published_at'] ?? null;
         if (array_key_exists('published_at', $input)) {
-            $publishedAt = $input['published_at'] === null || $input['published_at'] === ''
-                ? null
-                : (strtotime((string)$input['published_at']) !== false ? date('Y-m-d H:i:s', strtotime((string)$input['published_at'])) : null);
+            $publishedAt = Time::apiInputToUtc(isset($input['published_at']) ? (string) $input['published_at'] : null);
         }
 
+        $content = array_key_exists('content', $input)
+            ? (string) $input['content']
+            : (string) ($existing['content'] ?? '');
+        if (!Auth::roleCan($role, 'unfiltered_html')) {
+            $content = HtmlSanitizer::sanitize($content);
+        }
+
+        $db->beginTransaction();
+        try {
         $update = $db->prepare("
             UPDATE pages SET
                 title = :title,
@@ -531,7 +558,7 @@ try {
         $update->execute([
             ':title'            => $title,
             ':slug'             => $slug,
-            ':content'          => array_key_exists('content', $input) ? (string)$input['content'] : (string)($existing['content'] ?? ''),
+            ':content'          => $content,
             ':type'             => array_key_exists('type', $input) && in_array($input['type'], ['page', 'post'], true) ? (string)$input['type'] : (string)$existing['type'],
             ':status'           => $status,
             ':lang'             => $lang,
@@ -542,7 +569,15 @@ try {
             ':id'               => $id,
         ]);
 
-        apiSaveMeta($id, apiMetaRows($input));
+        apiSaveMeta($id, apiMetaRows($input, $role));
+        $db->commit();
+        } catch (\Throwable $e) {
+            if ($db->inTransaction()) {
+                $db->rollBack();
+            }
+            Logger::exception($e, 'API update failed');
+            apiError(500, 'Could not update the entry.');
+        }
 
         Audit::log('api.content.update', 'page:' . $id, ['status' => $status]);
         apiPurgeCaches();

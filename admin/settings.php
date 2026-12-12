@@ -28,6 +28,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         die('Invalid CSRF token');
     }
 
+    \Core\Router::clearOptionCache();
+
     // ---------------------------------------------------------------------
     // Domain migration tool (rendered as a separate form on this page)
     // ---------------------------------------------------------------------
@@ -252,6 +254,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'custom_footer_scripts'  => trim($_POST['custom_footer_scripts'] ?? ''),
             'security_brute_force_enabled' => isset($_POST['security_brute_force_enabled']) ? '1' : '0',
             'security_brute_force_max'     => (string)max(1, (int)($_POST['security_brute_force_max'] ?? 5)),
+            'security_brute_force_ip_max'  => (string)max(1, (int)($_POST['security_brute_force_ip_max'] ?? 30)),
             'security_brute_force_window'  => (string)max(1, (int)($_POST['security_brute_force_window'] ?? 15)),
             'security_headers_enabled'     => isset($_POST['security_headers_enabled']) ? '1' : '0',
             'security_csp_enabled'         => isset($_POST['security_csp_enabled']) ? '1' : '0',
@@ -885,17 +888,29 @@ require_once __DIR__ . '/views/header.php';
 
             <label style="display: flex; align-items: center; gap: 10px; cursor: pointer; font-size: 13px; font-weight: 600; color: var(--text-main);">
                 <input type="checkbox" name="security_brute_force_enabled" value="1" <?= Router::getOption('security_brute_force_enabled', '1') === '1' ? 'checked' : '' ?>>
-                <?= _e('Brute-Force protection (limit failed sign-in attempts per IP)') ?>
+                <?= _e('Brute-Force protection (limit failed sign-in attempts per account and per IP)') ?>
             </label>
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 14px 0 16px 0;">
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 16px; margin: 14px 0 16px 0;">
                 <div class="form-group" style="margin: 0;">
-                    <label class="form-label" for="security_brute_force_max"><?= _e('Max failed attempts') ?></label>
+                    <label class="form-label" for="security_brute_force_max"><?= _e('Max failed attempts per account') ?></label>
                     <input class="form-control" type="number" min="1" id="security_brute_force_max" name="security_brute_force_max" value="<?= (int)Router::getOption('security_brute_force_max', '5') ?>">
+                </div>
+                <div class="form-group" style="margin: 0;">
+                    <label class="form-label" for="security_brute_force_ip_max"><?= _e('Max failed attempts per IP (all accounts)') ?></label>
+                    <input class="form-control" type="number" min="1" id="security_brute_force_ip_max" name="security_brute_force_ip_max" value="<?= (int)Router::getOption('security_brute_force_ip_max', '30') ?>">
                 </div>
                 <div class="form-group" style="margin: 0;">
                     <label class="form-label" for="security_brute_force_window"><?= _e('Detection window (minutes)') ?></label>
                     <input class="form-control" type="number" min="1" id="security_brute_force_window" name="security_brute_force_window" value="<?= (int)Router::getOption('security_brute_force_window', '15') ?>">
                 </div>
+            </div>
+
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding: 12px 14px; margin-bottom: 16px; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: var(--bg-surface, #1e293b);">
+                <div>
+                    <strong style="display: block; font-size: 13px; color: var(--text-main); margin-bottom: 3px;"><?= _e('Security log and IP exceptions') ?></strong>
+                    <span style="font-size: 12px; color: var(--text-muted);"><?= _e('Review failed sign-ins, unblock an account or IP, and manage trusted IP addresses.') ?></span>
+                </div>
+                <a href="security.php" class="btn btn-secondary" style="white-space: nowrap;"><?= _e('Open security log') ?> &rarr;</a>
             </div>
 
             <label style="display: flex; align-items: center; gap: 10px; cursor: pointer; font-size: 13px; font-weight: 600; color: var(--text-main); margin-bottom: 12px;">
@@ -1482,8 +1497,9 @@ require_once __DIR__ . '/views/header.php';
         <?php
             $totalAffected = array_sum($migrationReport['stats']);
             $tableLabels = [
-                'pages'      => __('Pages & Posts'),
-                'page_meta'  => __('Custom Fields'),
+                'pages'          => __('Pages & Posts'),
+                'page_revisions' => __('Revisions'),
+                'page_meta'      => __('Custom Fields'),
                 'snippets'   => __('Snippets'),
                 'menu_items' => __('Menus'),
                 'settings'   => __('Settings'),
@@ -1502,6 +1518,10 @@ require_once __DIR__ . '/views/header.php';
                 </ul>
                 <?php if ($migrationReport['mode'] === 'preview'): ?>
                     <p style="margin-top: 10px; font-size: 12px; color: var(--text-muted);"><?= _e('Use the "Run Migration" button below to apply these changes.') ?></p>
+                <?php elseif (($backupFile = \Core\DomainMigration::lastBackup()) !== null): ?>
+                    <p style="margin-top: 10px; font-size: 12px; color: var(--text-muted);">
+                        <?= htmlspecialchars(sprintf(__('Database snapshot before migration: %s'), $backupFile), ENT_QUOTES, 'UTF-8') ?>
+                    </p>
                 <?php endif; ?>
             <?php endif; ?>
         </div>

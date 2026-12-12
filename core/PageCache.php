@@ -71,10 +71,23 @@ final class PageCache
     {
         // The Host header must not be able to create unlimited cache buckets.
         $host = strtolower(trim((string)($_SERVER['SERVER_NAME'] ?? 'localhost')));
-        $uri = $_SERVER['REQUEST_URI'] ?? '/';
+        $uri = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
+        $query = [];
+        parse_str((string) parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_QUERY), $query);
+
+        // Only parameters that actually change the rendered document take part
+        // in the key. A random ?x=... cannot create thousands of cache files.
+        $known = ['p', 'page', 's', 'q', 'lang', 'category', 'tag', 'author', 'month', 'year'];
+        $canonical = [];
+        foreach ($known as $name) {
+            if (isset($query[$name]) && is_scalar($query[$name])) {
+                $canonical[$name] = (string) $query[$name];
+            }
+        }
+        ksort($canonical);
         $locale = class_exists(I18n::class) ? I18n::getLocale() : '';
 
-        return hash('sha256', $host . '|' . $uri . '|' . $locale);
+        return hash('sha256', $host . '|' . $uri . '|' . http_build_query($canonical) . '|' . $locale);
     }
 
     /**
@@ -135,6 +148,15 @@ final class PageCache
             return;
         }
 
+        // A lazily started session means the response is not public.
+        foreach (headers_list() as $header) {
+            if (stripos($header, 'Set-Cookie:') === 0) {
+                return;
+            }
+        }
+
+        self::enforceLimit();
+
         // Write to a temporary file and rename it into place, so a concurrent
         // request never reads a half-written HTML document.
         $target = self::dir() . '/' . self::$cacheKey . '.html';
@@ -145,6 +167,20 @@ final class PageCache
 
         Logger::warning('Could not write the page cache', ['target' => $target]);
         @unlink($temporary);
+    }
+
+    /** Keeps the cache directory bounded even under hostile query strings. */
+    private static function enforceLimit(): void
+    {
+        $files = glob(self::dir() . '/*.html') ?: [];
+        if (count($files) < 2000) {
+            return;
+        }
+
+        usort($files, static fn (string $a, string $b): int => (int) @filemtime($a) <=> (int) @filemtime($b));
+        foreach (array_slice($files, 0, 500) as $file) {
+            @unlink($file);
+        }
     }
 
     /** Removes every cached page. */

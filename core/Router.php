@@ -193,6 +193,9 @@ final class Router {
 
         header('X-Robots-Tag: noindex, nofollow');
         header('Cache-Control: no-store, private');
+        // The preview deliberately runs in a unique origin: stored scripts may
+        // execute, but they cannot read the admin cookies or touch the panel.
+        header('Content-Security-Policy: sandbox allow-scripts allow-popups allow-forms allow-modals allow-downloads');
 
         \ThemeState::$currentPage = $page;
         \ThemeState::$seoPayload = [
@@ -784,13 +787,25 @@ final class Router {
         }
     }
 
-    public static function getOption(string $configurationKey, string $defaultFallback = ''): string {
-        $database = Database::getConnection();
-        $statement = $database->prepare("SELECT value FROM settings WHERE key = :key LIMIT 1");
-        $statement->execute([':key' => $configurationKey]);
-        $resultRow = $statement->fetch();
+    /** @var array<string,string|null> */
+    private static array $optionCache = [];
 
-        return $resultRow ? (string)$resultRow['value'] : $defaultFallback;
+    /** Clears the per-request settings cache after a settings update. */
+    public static function clearOptionCache(): void {
+        self::$optionCache = [];
+    }
+
+    public static function getOption(string $configurationKey, string $defaultFallback = ''): string {
+        if (!array_key_exists($configurationKey, self::$optionCache)) {
+            $database = Database::getConnection();
+            $statement = $database->prepare("SELECT value FROM settings WHERE key = :key LIMIT 1");
+            $statement->execute([':key' => $configurationKey]);
+            $resultRow = $statement->fetch();
+            self::$optionCache[$configurationKey] = $resultRow ? (string) $resultRow['value'] : null;
+        }
+
+        $value = self::$optionCache[$configurationKey];
+        return $value !== null ? $value : $defaultFallback;
     }
 
     /**

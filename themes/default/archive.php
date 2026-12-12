@@ -56,11 +56,15 @@ $pageQuerySuffix = !empty($searchQuery) ? 'q=' . urlencode((string)$searchQuery)
                     <li class="page-item <?= ($curPage <= 1) ? 'disabled' : '' ?>">
                         <a class="page-link" href="?<?= $pageQuerySuffix ?>page=<?= max(1, $curPage - 1) ?>">&laquo;</a>
                     </li>
-                    <?php for ($i = 1; $i <= $totPages; $i++): ?>
-                        <li class="page-item <?= ($i === $curPage) ? 'active' : '' ?>">
-                            <a class="page-link" href="?<?= $pageQuerySuffix ?>page=<?= $i ?>"><?= $i ?></a>
-                        </li>
-                    <?php endfor; ?>
+                    <?php foreach (modo_pagination_numbers($curPage, $totPages) as $i): ?>
+                        <?php if ($i === 0): ?>
+                            <li class="page-item disabled"><span class="page-link">&hellip;</span></li>
+                        <?php else: ?>
+                            <li class="page-item <?= ($i === $curPage) ? 'active' : '' ?>">
+                                <a class="page-link" href="?<?= $pageQuerySuffix ?>page=<?= $i ?>"><?= $i ?></a>
+                            </li>
+                        <?php endif; ?>
+                    <?php endforeach; ?>
                     <li class="page-item <?= ($curPage >= $totPages) ? 'disabled' : '' ?>">
                         <a class="page-link" href="?<?= $pageQuerySuffix ?>page=<?= min($totPages, $curPage + 1) ?>">&raquo;</a>
                     </li>

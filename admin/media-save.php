@@ -93,9 +93,10 @@ $result = MediaLibrary::saveEditedFile($path, $tmpName, $mime, $mode === 'overwr
 if (empty($result['ok'])) {
     $error = (string) ($result['error'] ?? 'failed');
     $status = match ($error) {
-        'missing'  => 404,
-        'readonly' => 409,
-        'invalid'  => 400,
+        'missing'   => 404,
+        'readonly'  => 409,
+        'forbidden' => 403,
+        'invalid'   => 400,
         default    => 500,
     };
     mediaSaveError($status, $error);

@@ -3,6 +3,7 @@ define('IN_ADMIN', true);
 require_once __DIR__ . '/../core/bootstrap.php';
 
 use Core\Database;
+use Core\HtmlSanitizer;
 use Core\Security;
 use Core\Auth;
 use Core\I18n;
@@ -12,6 +13,7 @@ use Core\PageTypes;
 use Core\Preview;
 use Core\Router;
 use Core\Sitemap;
+use Core\Time;
 
 Auth::requireCapability('manage_pages');
 
@@ -313,6 +315,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         Auth::requireCapability('create_pages');
     }
 
+    // Optimistic concurrency check: the hidden field carries the row version
+    // that was rendered. A stale value means somebody else saved in between.
+    if ($id > 0 && isset($_POST['updated_at']) && !empty($existing['updated_at'])) {
+        $postedVersion = trim((string) $_POST['updated_at']);
+        if ($postedVersion !== '' && $postedVersion !== (string) $existing['updated_at']) {
+            header('Location: page-edit.php?id=' . $id . '&error=edit_conflict');
+            exit;
+        }
+    }
+
+    $canUnfilteredHtml = Auth::can('unfiltered_html');
     $title = trim($_POST['title'] ?? '');
     $slug = trim($_POST['slug'] ?? '');
     $content = $_POST['content'] ?? '';
@@ -331,12 +344,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         Auth::requireCapability('publish_pages');
     }
 
-    $publishedAtInput = trim((string)($_POST['published_at'] ?? ''));
-    $publishedAt = null;
-    if ($publishedAtInput !== '') {
-        $publishedTimestamp = strtotime($publishedAtInput);
-        $publishedAt = $publishedTimestamp !== false ? date('Y-m-d H:i:s', $publishedTimestamp) : null;
-    }
+    // The form shows the site timezone; the database always stores UTC.
+    $publishedAt = Time::localInputToUtc((string) ($_POST['published_at'] ?? ''));
 
     $lang = trim($_POST['lang'] ?? I18n::getDefaultLocale());
     $parentId = ($type === 'page') ? (int)($_POST['parent_id'] ?? 0) : 0;
@@ -346,6 +355,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $meta_description = trim($_POST['meta_description'] ?? '');
     $tagsInput = trim($_POST['tags'] ?? '');
 
+    // Authors and other roles without unfiltered_html may not store raw HTML.
+    if (!$canUnfilteredHtml) {
+        $content = HtmlSanitizer::sanitize((string) $content);
+    }
+
+    // Reject the page itself and any of its descendants as the new parent.
+    // Otherwise a cycle (A -> B -> A) would make every page rendering the
+    // hierarchy hang in an infinite loop.
+    if ($id > 0 && $parentId > 0 && \Core\PageTree::wouldCreateCycle($id, $parentId)) {
+        header('Location: page-edit.php?id=' . $id . '&error=invalid_parent');
+        exit;
+    }
     if ($id > 0 && $parentId === $id) {
         $parentId = 0;
     }
@@ -369,6 +390,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $descendantOldPaths[$childId] = \Core\Redirects::publicPathFromLookup($childId, $lookupBefore);
         }
     }
+
+    try {
+        $db->beginTransaction();
 
     // Capture the previous version of an existing document before it is
     // overwritten, so the edit can always be rolled back from the revisions panel.
@@ -509,6 +533,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
 
             $metaValue = (string) ($postedValues[$i] ?? '');
+            if (!$canUnfilteredHtml && in_array($metaType, ['text', 'textarea', 'html', 'richtext', 'tinymce'], true)) {
+                $metaValue = HtmlSanitizer::sanitize($metaValue);
+            }
             if ($metaType === \Core\MetaGallery::TYPE) {
                 $metaValue = \Core\MetaGallery::toJson($metaValue);
                 if (\Core\MediaLibrary::galleryThumbnailsAuto()) {
@@ -554,6 +581,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         PageTypes::applyDefaults($id, $pageTypeId);
     }
 
+        $db->commit();
+    } catch (\Throwable $e) {
+        if ($db->inTransaction()) {
+            $db->rollBack();
+        }
+        \Core\Logger::exception($e, 'Could not save the document');
+        $target = $isNewDocument
+            ? 'pages.php?error=save_failed'
+            : 'page-edit.php?id=' . $id . '&error=save_failed';
+        header('Location: ' . $target);
+        exit;
+    }
+
     // Automatic permanent redirects when the slug or parent hierarchy changed.
     if (class_exists(\Core\Redirects::class) && \Core\Redirects::isEnabled()) {
         $lookupAfter = \Core\Redirects::pageLookup();
@@ -565,6 +605,30 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $newChildPath = \Core\Redirects::publicPathFromLookup($childId, $lookupAfter);
             if ($oldChildPath !== '' && $newChildPath !== '' && $oldChildPath !== $newChildPath) {
                 \Core\Redirects::add($oldChildPath, $newChildPath);
+            }
+        }
+
+        // Blog posts are virtual children of the configured posts page, so a
+        // change of that page's slug also changes every post URL.
+        $postsPageId = (int) Router::getOption('posts_page_id', '0');
+        $oldPageSlug = (string) ($existing['slug'] ?? '');
+        if ($postsPageId > 0 && $postsPageId === $id && $oldPageSlug !== '' && $oldPageSlug !== $slug) {
+            $multilingual = Router::getOption('multilingual_frontend', '0') === '1';
+            $defaultLang = I18n::getDefaultLocale();
+            $postStmt = $db->query("SELECT slug, lang FROM pages WHERE type = 'post' AND deleted_at IS NULL");
+            foreach ($postStmt->fetchAll() as $post) {
+                $postSlug = (string) ($post['slug'] ?? '');
+                if ($postSlug === '') {
+                    continue;
+                }
+                $postLang = (string) ($post['lang'] ?? '');
+                $prefix = ($multilingual && $postLang !== '' && $postLang !== $defaultLang)
+                    ? '/' . rawurlencode($postLang)
+                    : '';
+                \Core\Redirects::add(
+                    $prefix . '/' . $oldPageSlug . '/' . $postSlug,
+                    $prefix . '/' . $slug . '/' . $postSlug
+                );
             }
         }
     }
@@ -602,6 +666,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $allLangPages = $db->prepare("SELECT id, parent_id, title, slug FROM pages WHERE type = 'page' AND lang = :lang AND deleted_at IS NULL ORDER BY title ASC");
 $allLangPages->execute([':lang' => $item['lang']]);
 $lookupPages = [];
+$forbiddenParents = $id > 0 ? array_fill_keys(\Core\PageTree::descendantIds($id), true) : [];
 foreach ($allLangPages->fetchAll() as $p) {
     $lookupPages[(int)$p['id']] = $p;
 }
@@ -627,7 +692,8 @@ function resolveParentPath(int $parentId, array $lookup): string {
 
 // Uploads lookup
 $basePrefix = class_exists('Core\Router') ? Router::getBaseSubdirectory() : '';
-$existingMedia = MediaLibrary::listImages();
+$existingMedia = MediaLibrary::listImages(null, true, 48, 0);
+$mediaTotal = count(MediaLibrary::listImages());
 $mediaFolders = MediaLibrary::folders();
 $thumbMissing = MediaLibrary::thumbnailSupported() ? MediaLibrary::missingThumbnailCount() : 0;
 
@@ -1241,6 +1307,24 @@ html.cf-gallery-modal-open {
     </div>
 <?php endif; ?>
 
+<?php if (isset($_GET['error']) && $_GET['error'] === 'edit_conflict'): ?>
+    <div class="card" style="border-left: 4px solid var(--danger, #ef4444); background: rgba(239, 68, 68, 0.08); padding: 14px 18px; margin-bottom: 24px; border-radius: var(--radius-sm); color: #f87171; font-weight: 500;">
+        <?= _e('This document was changed by someone else. Reload the page and apply your changes again.') ?>
+    </div>
+<?php endif; ?>
+
+<?php if (isset($_GET['error']) && $_GET['error'] === 'save_failed'): ?>
+    <div class="card" style="border-left: 4px solid var(--danger, #ef4444); background: rgba(239, 68, 68, 0.08); padding: 14px 18px; margin-bottom: 24px; border-radius: var(--radius-sm); color: #f87171; font-weight: 500;">
+        <?= _e('The document could not be saved. No changes were written; check the error log and try again.') ?>
+    </div>
+<?php endif; ?>
+
+<?php if (isset($_GET['error']) && $_GET['error'] === 'invalid_parent'): ?>
+    <div class="card" style="border-left: 4px solid var(--danger, #ef4444); background: rgba(239, 68, 68, 0.08); padding: 14px 18px; margin-bottom: 24px; border-radius: var(--radius-sm); color: #f87171; font-weight: 500;">
+        <?= _e('A page cannot be moved under itself or one of its descendants.') ?>
+    </div>
+<?php endif; ?>
+
 <?php if (isset($_GET['slug_adjusted'])): ?>
     <div class="card" style="border-left: 4px solid var(--warning, #f59e0b); background: rgba(245, 158, 11, 0.08); padding: 14px 18px; margin-bottom: 24px; border-radius: var(--radius-sm); color: #fbbf24; font-weight: 500;">
         <?= sprintf(__('The slug was already in use, so it was changed to: %s'), '<code style="font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; color: var(--accent, #60a5fa);">/' . Security::sanitize((string) $item['slug']) . '</code>') ?>
@@ -1255,6 +1339,7 @@ html.cf-gallery-modal-open {
 
 <form method="POST" action="">
     <input type="hidden" name="csrf_token" value="<?= Security::generateCsrfToken() ?>">
+    <input type="hidden" name="updated_at" value="<?= Security::sanitize((string) ($item['updated_at'] ?? '')) ?>">
     <input type="hidden" name="cf_initialized" id="cf-initialized" value="0">
     <input type="hidden" name="apply_type_defaults" id="apply-type-defaults" value="0">
 
@@ -1492,7 +1577,7 @@ html.cf-gallery-modal-open {
                 <div class="form-group" style="margin-bottom: 14px;">
                     <label class="form-label" for="published_at" style="font-size: 12px; font-weight: 600;"><?= _e('Publish Date') ?></label>
                     <input class="form-control" type="datetime-local" name="published_at" id="published_at"
-                           value="<?= htmlspecialchars(!empty($item['published_at']) ? date('Y-m-d\TH:i', strtotime((string)$item['published_at'])) : '', ENT_QUOTES, 'UTF-8') ?>">
+                           value="<?= htmlspecialchars(Time::utcToLocalInput((string) ($item['published_at'] ?? '')), ENT_QUOTES, 'UTF-8') ?>">
                     <small style="font-size: 11px; color: var(--text-muted); display: block; margin-top: 4px;">
                         <?= _e('Optional. A future date schedules the entry; leave empty to publish immediately.') ?>
                     </small>
@@ -1530,6 +1615,7 @@ html.cf-gallery-modal-open {
                         <option value="0" data-path="">&mdash; <?= _e('No Parent (Top Level)') ?> &mdash;</option>
                         <?php foreach ($lookupPages as $candId => $candidate): 
                             if ($id > 0 && (int)$candId === $id) continue;
+                            if (isset($forbiddenParents[(int) $candId])) continue;
                             $parentPath = resolveParentPath((int)$candidate['id'], $lookupPages);
                             $isSelected = (int)$item['parent_id'] === (int)$candId;
                         ?>
@@ -1975,7 +2061,11 @@ const modal = document.getElementById('media-modal');
 const closeModalBtn = document.getElementById('close-modal-btn');
 const cancelModalBtn = document.getElementById('cancel-modal-btn');
 const insertMediaBtn = document.getElementById('insert-media-btn');
-const mediaItems = document.querySelectorAll('.media-pick-item');
+let mediaItems = document.querySelectorAll('.media-pick-item');
+const mediaPickerGrid = document.getElementById('media-picker-grid');
+const mediaTotal = <?= (int) $mediaTotal ?>;
+const mediaApiUrl = <?= json_encode('media-api.php') ?>;
+let mediaLoaded = mediaItems.length;
 const mediaLoadMore = document.getElementById('media-load-more');
 const mediaSelectAll = document.getElementById('media-select-all');
 const mediaSelectAllWrap = document.getElementById('media-select-all-wrap');
@@ -2061,17 +2151,90 @@ const applyMediaFolderFilter = () => {
 
     if (mediaLoadMore) {
         const remaining = matching - shown;
-        mediaLoadMore.style.display = remaining > 0 ? 'inline-flex' : 'none';
-        mediaLoadMore.textContent = <?= json_encode(__('Load more')) ?> + ' (' + remaining + ')';
+        const serverMayHaveMore = value === '__all__' ? mediaLoaded < mediaTotal : true;
+        mediaLoadMore.style.display = (remaining > 0 || serverMayHaveMore) ? 'inline-flex' : 'none';
+        mediaLoadMore.textContent = <?= json_encode(__('Load more')) ?> + (remaining > 0 ? ' (' + remaining + ')' : '');
     }
 
     updateMediaSelectAll();
 };
 
 if (mediaLoadMore) {
-    mediaLoadMore.addEventListener('click', () => {
-        mediaPageSize += MEDIA_PAGE_SIZE;
-        applyMediaFolderFilter();
+    mediaLoadMore.addEventListener('click', async () => {
+        const matching = Array.from(mediaItems).filter(mediaItemMatchesFolder);
+        if (matching.length > mediaPageSize) {
+            mediaPageSize += MEDIA_PAGE_SIZE;
+            applyMediaFolderFilter();
+            return;
+        }
+
+        if (!mediaPickerGrid) {
+            mediaLoadMore.style.display = 'none';
+            return;
+        }
+
+        const folder = mediaFolderFilter ? mediaFolderFilter.value : '__all__';
+        const folderOffset = folder === '__all__'
+            ? mediaLoaded
+            : Array.from(mediaItems).filter(mediaItemMatchesFolder).length;
+
+        if (folder === '__all__' && mediaLoaded >= mediaTotal) {
+            mediaLoadMore.style.display = 'none';
+            return;
+        }
+
+        mediaLoadMore.disabled = true;
+        try {
+            const response = await fetch(mediaApiUrl + '?folder=' + encodeURIComponent(folder) + '&offset=' + folderOffset + '&limit=' + MEDIA_PAGE_SIZE, {
+                headers: { 'Accept': 'application/json' },
+                credentials: 'same-origin'
+            });
+            const data = await response.json();
+            if (!data.ok || !Array.isArray(data.items) || !data.items.length) {
+                mediaLoadMore.style.display = 'none';
+                return;
+            }
+
+            data.items.forEach((media) => {
+                const item = document.createElement('div');
+                item.className = 'media-pick-item';
+                item.setAttribute('data-url', media.url || '');
+                item.setAttribute('data-folder', media.folder || '');
+                item.style.cssText = 'cursor:pointer;border:2px solid transparent;border-radius:var(--radius-sm,8px);overflow:hidden;background:var(--bg-surface,#1e293b);transition:all .2s ease;';
+
+                const image = document.createElement('img');
+                image.src = media.thumb || media.url || '';
+                image.srcset = (media.thumb || '') + ' 1x, ' + (media.thumb2x || '') + ' 2x';
+                image.alt = media.name || '';
+                image.title = media.name || '';
+                image.width = 160;
+                image.height = 110;
+                image.loading = 'lazy';
+                image.decoding = 'async';
+                image.style.cssText = 'width:100%;height:110px;object-fit:cover;display:block;';
+
+                const label = document.createElement('div');
+                label.style.cssText = 'font-size:11px;padding:6px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center;color:var(--text-muted);';
+                label.textContent = media.name || '';
+                const folderLabel = document.createElement('span');
+                folderLabel.style.cssText = 'display:block;font-size:10px;opacity:.8;';
+                folderLabel.textContent = media.folder || <?= json_encode(__('Root')) ?>;
+                label.appendChild(folderLabel);
+
+                item.appendChild(image);
+                item.appendChild(label);
+                mediaPickerGrid.appendChild(item);
+            });
+
+            mediaItems = document.querySelectorAll('.media-pick-item');
+            mediaLoaded = mediaItems.length;
+            mediaPageSize += data.items.length;
+            applyMediaFolderFilter();
+        } catch (e) {
+            mediaLoadMore.style.display = 'none';
+        } finally {
+            mediaLoadMore.disabled = false;
+        }
     });
 }
 
@@ -2217,19 +2380,27 @@ if (modal) {
     });
 }
 
-mediaItems.forEach(item => {
-    item.addEventListener('mouseenter', () => {
+if (mediaPickerGrid) {
+    mediaPickerGrid.addEventListener('mouseover', (e) => {
+        const item = e.target.closest('.media-pick-item');
+        if (!item) return;
         item.style.borderColor = 'var(--primary, #3b82f6)';
         item.style.transform = 'translateY(-2px)';
         item.style.boxShadow = '0 6px 12px rgba(0,0,0,0.2)';
     });
-    item.addEventListener('mouseleave', () => {
+
+    mediaPickerGrid.addEventListener('mouseout', (e) => {
+        const item = e.target.closest('.media-pick-item');
+        if (!item) return;
         const selected = item.classList.contains('selected');
         item.style.borderColor = selected ? 'var(--primary, #3b82f6)' : 'transparent';
         item.style.transform = 'translateY(0)';
         item.style.boxShadow = selected ? '0 0 0 2px rgba(59, 130, 246, .35)' : 'none';
     });
-    item.addEventListener('click', () => {
+
+    mediaPickerGrid.addEventListener('click', (e) => {
+        const item = e.target.closest('.media-pick-item');
+        if (!item) return;
         const selectedUrl = item.getAttribute('data-url');
         const altText = item.querySelector('img')?.getAttribute('alt') || '';
 
@@ -2271,7 +2442,7 @@ mediaItems.forEach(item => {
 
         hideModal();
     });
-});
+}
 
 // Custom fields (page_meta) dynamic repeater with per-type widgets.
 (function () {
@@ -3879,4 +4050,5 @@ mediaItems.forEach(item => {
     })();
 </script>
 
+<?php \Hooks::doAction('admin_page_edit_bottom', $id); ?>
 <?php require_once __DIR__ . '/views/footer.php'; ?>

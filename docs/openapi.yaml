@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: Modo CMS Content API
-  version: 3.0.9
+  version: 4.0.0
   description: |
     Bearer-token content API. Generate a token in My Profile -> REST API Access.
 servers:
@@ -91,7 +91,10 @@ components:
         lang: { type: string }
         page_type: { type: string }
         page_type_id: { type: integer }
-        published_at: { type: string, nullable: true }
+        published_at:
+          type: string
+          nullable: true
+          description: UTC timestamp in YYYY-MM-DD HH:MM:SS format; an explicit offset on input is honoured.
         featured_image: { type: string }
         meta_title: { type: string }
         meta_description: { type: string }

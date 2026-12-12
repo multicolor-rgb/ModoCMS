@@ -4,6 +4,48 @@ All notable changes to Modo CMS. Format based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning follows
 [Semantic Versioning](https://semver.org/).
 
+## [4.0.0] — 2026-12-12
+
+### Security
+
+- **No legacy API auth** — a token is accepted only when `hash(raw)` matches the stored `api_token`; the stored hash is no longer a valid token.
+- **Database-backed sessions** — `Auth::check()` loads the account and role from SQLite, so deleting or demoting a user takes effect immediately.
+- **HTML sanitisation** — new `unfiltered_html` capability (admin and editor); author content, custom fields, API input and revisions go through a DOM allow-list.
+- **Publishing requires `publish_pages`** — autosave and revision restore no longer change status without it.
+- **Media ownership** — roles without `edit_others_pages` cannot overwrite, move or delete another user's file.
+- **Re-authentication** — disabling 2FA, changing e-mail and generating an API token require the current password or TOTP code.
+- **Fail-closed updates** — a missing SHA-256 aborts installation; an optional Ed25519 signature (`SHA256SUMS.sig`) is verified when `update_public_key` is configured.
+- **Installer** — CSRF token, 8-character minimum password and corrected `.htaccess` files.
+- **API CORS** — limited to the site origin and domains from `api_allowed_origins`.
+- **Draft preview** — served with a sandboxed CSP and no access to admin cookies.
+- **Nginx** — documentation now uses `Setup::webServerRules()`, which denies PHP in `plugins/`, `tests/` and `uploads/`.
+
+### Fixed
+
+- **Timezone** — `published_at` is stored in UTC, rendered locally and migrated once; `scheduler_last_run` also uses UTC.
+- **Page hierarchy** — a descendant cannot become a parent; every `parent_id` loop has a visited set and a depth limit.
+- **Transactions** — document, tags, categories, custom fields and revisions save atomically; a hidden `updated_at` detects edit conflicts.
+- **Revisions** — full snapshots include parent, type, categories, `published_at` and sort order; autosave no longer loses them.
+- **Trash** — cascading delete/restore of subtrees, sitemap excludes children of inaccessible parents, revisions are cleaned and menu matching respects language.
+- **Redirects** — changing the blog page slug creates 301s for every post.
+- **Domain migration** — replaces whole hosts only, skips `mail_*`, e-mails and similar domains, covers revisions and plugin tables, and snapshots first.
+- **Backups** — full archives include configuration, themes, plugins and keys; `close()` is checked; CLI restore and retention were added.
+- **Cache** — purged only by content changes, unknown query parameters are ignored, anonymous responses send no `Set-Cookie`, and the file count is bounded.
+- **Themes** — Bootstrap, icons and fonts are bundled locally; no theme loads a CDN.
+- **Hooks** — `before_the_content`, `after_the_content` and `admin_page_edit_bottom` are invoked.
+- **Privacy** — one rotating IP salt for analytics, forms and consent logs; form and consent retention.
+- **Admin performance** — `getOption()` is memoised, the content list is paginated, the editor media library loads via AJAX, and theme pagination is compact.
+
+### Acknowledgements
+
+- The 3.9.0 audit, findings and suggested fixes were prepared by [@hawrylewicz](https://github.com/hawrylewicz). Thank you for the help and detailed suggestions that shaped this release.
+
+### Changed
+
+- New retention settings: `backup_retention_days`, `form_retention_days`, `consent_retention_days`.
+- `core/Version.php` = `4.0.0`; the database schema is revision 3 (`PRAGMA user_version`).
+- Regression tests for S1–S5 and BF-01–BF-09 run in `tests/smoke.sh` and CI.
+
 ## [3.9.0] — 2026-12-11
 
 ### Added

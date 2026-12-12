@@ -11,11 +11,34 @@ use PDOException;
  * Handles SQLite3 PDO connection, Write-Ahead Logging (WAL) configuration, and schema initialization.
  */
 final class Database {
+    /**
+     * Bump when ensureSchemaAdditions() gains a new structural or data step.
+     * PRAGMA user_version records the last applied schema revision, so an
+     * ordinary request never runs the migration chain again.
+     */
+    private const SCHEMA_VERSION = 3;
+
     private static ?PDO $instance = null;
 
     /**
      * Retrieves the shared PDO database instance (Singleton pattern).
      */
+    public static function schemaVersion(): int
+    {
+        return (int) self::getConnection()->query('PRAGMA user_version')->fetchColumn();
+    }
+
+    public static function expectedSchemaVersion(): int
+    {
+        return self::SCHEMA_VERSION;
+    }
+
+    /** Releases the PDO handle (used before replacing the SQLite file). */
+    public static function close(): void
+    {
+        self::$instance = null;
+    }
+
     public static function getConnection(): PDO {
         if (self::$instance === null) {
             $dataDir = __DIR__ . '/../data';
@@ -39,9 +62,14 @@ final class Database {
 
                 if ($isFirstRun) {
                     self::initSchema(self::$instance);
+                    self::$instance->exec('PRAGMA user_version = ' . self::SCHEMA_VERSION);
                 } else {
-                    // Apply additive migrations (idempotent) to existing databases.
-                    self::ensureSchemaAdditions(self::$instance);
+                    // Apply migrations only when the stored schema version is
+                    // behind the code. This avoids dozens of writes per request.
+                    $schemaVersion = (int) self::$instance->query('PRAGMA user_version')->fetchColumn();
+                    if ($schemaVersion < self::SCHEMA_VERSION) {
+                        self::applySchemaUpdates(self::$instance);
+                    }
                 }
             } catch (PDOException $e) {
                 http_response_code(500);
@@ -49,6 +77,25 @@ final class Database {
             }
         }
         return self::$instance;
+    }
+
+    /**
+     * Runs the migration chain in a single transaction and records the schema
+     * version only after it commits successfully.
+     */
+    private static function applySchemaUpdates(PDO $db): void
+    {
+        try {
+            $db->beginTransaction();
+            self::ensureSchemaAdditions($db);
+            $db->commit();
+            $db->exec('PRAGMA user_version = ' . self::SCHEMA_VERSION);
+        } catch (\Throwable $e) {
+            if ($db->inTransaction()) {
+                $db->rollBack();
+            }
+            Logger::exception($e, 'Database schema migration failed');
+        }
     }
 
     /**
@@ -92,11 +139,12 @@ final class Database {
                 author_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
                 published_at DATETIME,
                 deleted_at DATETIME,
+                trash_group TEXT,
                 created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
                 updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
             );
 
-            CREATE UNIQUE INDEX IF NOT EXISTS idx_pages_slug_lang ON pages(slug, lang);
+            CREATE UNIQUE INDEX IF NOT EXISTS idx_pages_slug_lang ON pages(slug, lang) WHERE deleted_at IS NULL;
             CREATE INDEX IF NOT EXISTS idx_pages_trans_group ON pages(translation_group);
             CREATE INDEX IF NOT EXISTS idx_pages_parent_id ON pages(parent_id);
             CREATE INDEX IF NOT EXISTS idx_pages_page_type ON pages(page_type_id);
@@ -221,6 +269,9 @@ final class Database {
                 meta_description TEXT,
                 meta_json TEXT,
                 tags TEXT,
+                category_ids TEXT,
+                published_at DATETIME,
+                sort_order INTEGER NOT NULL DEFAULT 0,
                 author_id INTEGER,
                 source TEXT NOT NULL DEFAULT 'save',
                 note TEXT,
@@ -283,9 +334,14 @@ final class Database {
             CREATE TABLE IF NOT EXISTS login_attempts (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 ip_address TEXT NOT NULL,
+                username TEXT,
+                user_agent TEXT,
+                outcome TEXT NOT NULL DEFAULT 'failed',
+                resolved_at DATETIME,
                 attempted_at DATETIME DEFAULT CURRENT_TIMESTAMP
             );
             CREATE INDEX IF NOT EXISTS idx_login_attempts_ip_time ON login_attempts(ip_address, attempted_at);
+            CREATE INDEX IF NOT EXISTS idx_login_attempts_ip_user_time ON login_attempts(ip_address, username, attempted_at);
 
             CREATE TABLE IF NOT EXISTS rate_limits (
                 bucket TEXT PRIMARY KEY,
@@ -338,15 +394,20 @@ final class Database {
             'security_brute_force_enabled' => '1',
             'security_headers_enabled' => '1',
             'security_brute_force_max' => '5',
+            'security_brute_force_ip_max' => '30',
             'security_brute_force_window' => '15',
+            'security_brute_force_exceptions' => '',
             'security_2fa_enabled' => '0',
             'security_csp_enabled' => '1',
             'session_idle_timeout' => '180',
             'login_attempts_retention_days' => '30',
             'analytics_retention_days' => '365',
+            'form_retention_days' => '90',
+            'consent_retention_days' => '365',
             'audit_retention_days' => '365',
             'api_token_lifetime_days' => '0',
             'trash_retention_days' => '30',
+            'backup_retention_days' => '30',
             'cache_enabled' => '0',
             'cache_ttl' => '3600',
             'webp_enabled' => '0',
@@ -434,6 +495,10 @@ final class Database {
                 CREATE TABLE IF NOT EXISTS login_attempts (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
                     ip_address TEXT NOT NULL,
+                    username TEXT,
+                    user_agent TEXT,
+                    outcome TEXT NOT NULL DEFAULT 'failed',
+                    resolved_at DATETIME,
                     attempted_at DATETIME DEFAULT CURRENT_TIMESTAMP
                 );
                 CREATE INDEX IF NOT EXISTS idx_login_attempts_ip_time ON login_attempts(ip_address, attempted_at);
@@ -540,6 +605,9 @@ final class Database {
                     meta_description TEXT,
                     meta_json TEXT,
                     tags TEXT,
+                    category_ids TEXT,
+                    published_at DATETIME,
+                    sort_order INTEGER NOT NULL DEFAULT 0,
                     author_id INTEGER,
                     source TEXT NOT NULL DEFAULT 'save',
                     note TEXT,
@@ -569,7 +637,8 @@ final class Database {
                 CREATE INDEX IF NOT EXISTS idx_audit_action ON audit_log(action);
             ");
         } catch (PDOException $e) {
-            // Never block the request on an optional migration failure.
+            // Roll back the whole migration and retry on the next request.
+            throw $e;
         }
 
         // Additive column migrations (idempotent — guarded by a column presence check).
@@ -578,6 +647,10 @@ final class Database {
         self::ensureColumn($db, 'users', 'password_changed_at', 'DATETIME');
         self::ensureColumn($db, 'users', 'totp_secret', 'TEXT');
         self::ensureColumn($db, 'users', 'totp_enabled', 'INTEGER NOT NULL DEFAULT 0');
+        self::ensureColumn($db, 'login_attempts', 'username', 'TEXT');
+        self::ensureColumn($db, 'login_attempts', 'user_agent', 'TEXT');
+        self::ensureColumn($db, 'login_attempts', 'outcome', "TEXT NOT NULL DEFAULT 'failed'");
+        self::ensureColumn($db, 'login_attempts', 'resolved_at', 'DATETIME');
         self::ensureColumn($db, 'pages', 'published_at', 'DATETIME');
         self::ensureColumn($db, 'pages', 'deleted_at', 'DATETIME');
         self::ensureColumn($db, 'media', 'webp_path', 'TEXT');
@@ -585,10 +658,23 @@ final class Database {
         self::ensureColumn($db, 'media', 'caption', 'TEXT');
         self::ensureColumn($db, 'pages', 'page_type_id', 'INTEGER');
         self::ensureColumn($db, 'pages', 'sort_order', 'INTEGER NOT NULL DEFAULT 0');
+        self::ensureColumn($db, 'pages', 'trash_group', 'TEXT');
         self::ensureColumn($db, 'page_meta', 'meta_label', 'TEXT');
         self::ensureColumn($db, 'page_meta', 'sort_order', 'INTEGER NOT NULL DEFAULT 0');
         self::ensureColumn($db, 'page_revisions', 'page_type_id', 'INTEGER');
+        self::ensureColumn($db, 'page_revisions', 'published_at', 'DATETIME');
+        self::ensureColumn($db, 'page_revisions', 'category_ids', 'TEXT');
+        self::ensureColumn($db, 'page_revisions', 'sort_order', 'INTEGER NOT NULL DEFAULT 0');
         self::ensureColumn($db, 'categories', 'parent_id', 'INTEGER NOT NULL DEFAULT 0');
+
+        // The slug uniqueness only applies to live documents, so a page in the
+        // trash no longer reserves its URL forever.
+        try {
+            $db->exec("DROP INDEX IF EXISTS idx_pages_slug_lang");
+            $db->exec("CREATE UNIQUE INDEX IF NOT EXISTS idx_pages_slug_lang ON pages(slug, lang) WHERE deleted_at IS NULL");
+        } catch (PDOException $e) {
+            Logger::exception($e, 'Could not rebuild the page slug index');
+        }
 
         // The index can only be created after the column exists on older installs.
         try {
@@ -598,6 +684,7 @@ final class Database {
             $db->exec("CREATE INDEX IF NOT EXISTS idx_pages_deleted ON pages(deleted_at)");
             $db->exec("CREATE INDEX IF NOT EXISTS idx_pages_type_parent_sort ON pages(type, parent_id, sort_order)");
             $db->exec("CREATE INDEX IF NOT EXISTS idx_categories_parent ON categories(parent_id)");
+            $db->exec("CREATE INDEX IF NOT EXISTS idx_login_attempts_ip_user_time ON login_attempts(ip_address, username, attempted_at)");
         } catch (PDOException $e) {
             // Optional — ignore.
         }
@@ -615,21 +702,30 @@ final class Database {
             // Optional — ignore.
         }
 
+        // Older versions stored published_at in the site timezone while SQLite
+        // compares it with UTC. Shift those values exactly once.
+        self::migrateTimestampsToUtc($db);
+
         // Seed newly introduced settings on databases created by older versions.
         try {
             $seed = [
                 'security_brute_force_enabled' => '1',
                 'security_headers_enabled' => '1',
                 'security_brute_force_max' => '5',
+                'security_brute_force_ip_max' => '30',
                 'security_brute_force_window' => '15',
+                'security_brute_force_exceptions' => '',
                 'security_2fa_enabled' => '0',
                 'security_csp_enabled' => '1',
                 'session_idle_timeout' => '180',
                 'login_attempts_retention_days' => '30',
                 'analytics_retention_days' => '365',
+                'form_retention_days' => '90',
+                'consent_retention_days' => '365',
                 'audit_retention_days' => '365',
                 'api_token_lifetime_days' => '0',
                 'trash_retention_days' => '30',
+                'backup_retention_days' => '30',
                 'cache_enabled' => '0',
                 'cache_ttl' => '3600',
                 'webp_enabled' => '0',
@@ -673,6 +769,60 @@ final class Database {
     }
 
     /**
+     * One-time conversion of legacy local-time timestamps to UTC.
+     *
+     * publish_at and scheduler_last_run used to be written with PHP's date(),
+     * which uses the configured site timezone. The comparison queries in
+     * SQLite use datetime('now') in UTC, so the two clocks differed.
+     */
+    private static function migrateTimestampsToUtc(PDO $db): void
+    {
+        try {
+            $flag = $db->query("SELECT value FROM settings WHERE key = 'timestamps_utc_migrated' LIMIT 1")->fetchColumn();
+            if ($flag !== false && $flag !== '') {
+                return;
+            }
+
+            $ownTransaction = !$db->inTransaction();
+            if ($ownTransaction) {
+                $db->beginTransaction();
+            }
+
+            $rows = $db->query("SELECT id, published_at FROM pages WHERE published_at IS NOT NULL AND published_at <> ''")->fetchAll();
+            $update = $db->prepare("UPDATE pages SET published_at = :value WHERE id = :id");
+            foreach ($rows as $row) {
+                $utc = Time::localDbValueToUtc((string) $row['published_at']);
+                if ($utc !== null && $utc !== (string) $row['published_at']) {
+                    $update->execute([':value' => $utc, ':id' => (int) $row['id']]);
+                }
+            }
+
+            $lastRun = $db->query("SELECT value FROM settings WHERE key = 'scheduler_last_run' LIMIT 1")->fetchColumn();
+            if (is_string($lastRun) && $lastRun !== '') {
+                $utc = Time::localDbValueToUtc($lastRun);
+                if ($utc !== null) {
+                    $db->prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('scheduler_last_run', :value)")
+                        ->execute([':value' => $utc]);
+                }
+            }
+
+            $db->prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('timestamps_utc_migrated', '1')")
+                ->execute();
+
+            if ($ownTransaction) {
+                $db->commit();
+            }
+        } catch (\Throwable $e) {
+            if (isset($ownTransaction) && $ownTransaction && $db->inTransaction()) {
+                $db->rollBack();
+            }
+            // Let applySchemaUpdates() roll back and leave the schema version
+            // behind so the migration is retried on the next request.
+            throw $e;
+        }
+    }
+
+    /**
      * Adds a column to an existing table only when it is not already present.
      * SQLite has no "ADD COLUMN IF NOT EXISTS", so the current schema is
      * inspected through PRAGMA table_info first.
@@ -691,7 +841,9 @@ final class Database {
                 $db->exec("ALTER TABLE {$table} ADD COLUMN {$column} {$definition}");
             }
         } catch (PDOException $e) {
-            // Never block the request on an optional migration failure.
+            // A missing required column would break the application; let the
+            // caller roll back and retry instead of silently continuing.
+            throw $e;
         }
     }
 }

@@ -562,6 +562,14 @@ final class Config {
                 'help'        => 'Comma separated host names that may be used in absolute URLs (canonical links, sitemap, password-reset mail) when they differ from SERVER_NAME, e.g. www.example.com, staging.example.com. Leave empty on a normal single-domain installation.',
                 'placeholder' => 'www.example.com',
             ],
+            'trusted_proxies' => [
+                'type'        => 'text',
+                'default'     => '',
+                'group'       => 'security',
+                'label'       => 'Trusted reverse proxies (real client IP)',
+                'help'        => 'Comma separated IP addresses, address prefixes or CIDR ranges of your reverse proxy/CDN (e.g. Cloudflare or nginx). When the direct peer matches, the real client IP is read from X-Forwarded-For / X-Real-IP and used for the security log and brute-force protection. Leave empty to trust REMOTE_ADDR only.',
+                'placeholder' => '173.245.48.0/20, 103.21.244.0/22',
+            ],
             'update_github_token' => [
                 'type'        => 'text',
                 'default'     => '',

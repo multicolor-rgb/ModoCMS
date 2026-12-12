@@ -151,8 +151,10 @@ function page_title(bool $echo = true): string {
 
 function page_content(bool $echo = true): string {
     $val = ThemeState::$currentPage['content'] ?? '';
+    Hooks::doAction('before_the_content');
     $val = Hooks::applyFilters('the_content', $val);
     if ($echo) echo $val;
+    Hooks::doAction('after_the_content');
     return $val;
 }
 
@@ -256,7 +258,10 @@ function page_url(?array $page = null, bool $echo = true): string {
 
     if ($parentId > 0) {
         $db = Database::getConnection();
-        while ($parentId > 0) {
+        $visited = [];
+        $depth = 0;
+        while ($parentId > 0 && !isset($visited[$parentId]) && $depth++ < 100) {
+            $visited[$parentId] = true;
             $stmt = $db->prepare("SELECT slug, parent_id FROM pages WHERE id = :id AND deleted_at IS NULL LIMIT 1");
             $stmt->execute([':id' => $parentId]);
             $parent = $stmt->fetch();
@@ -299,8 +304,11 @@ function resolve_page_hierarchy_path(string $slug): string {
 
     $segments = [$page['slug']];
     $parentId = (int)$page['parent_id'];
+    $visited = [];
+    $depth = 0;
 
-    while ($parentId > 0) {
+    while ($parentId > 0 && !isset($visited[$parentId]) && $depth++ < 100) {
+        $visited[$parentId] = true;
         $parentStmt = $db->prepare("SELECT id, slug, parent_id FROM pages WHERE id = :id LIMIT 1");
         $parentStmt->execute([':id' => $parentId]);
         $parent = $parentStmt->fetch();
@@ -589,7 +597,9 @@ function modo_locale_url(array $page, string $lang, string $defaultLang, string 
         $parentId = (int)($page['parent_id'] ?? 0);
         $db = Database::getConnection();
         $guard = 0;
-        while ($parentId > 0 && $guard++ < 50) {
+        $visited = [];
+        while ($parentId > 0 && !isset($visited[$parentId]) && $guard++ < 50) {
+            $visited[$parentId] = true;
             $stmt = $db->prepare("SELECT slug, parent_id FROM pages WHERE id = :id AND deleted_at IS NULL LIMIT 1");
             $stmt->execute([':id' => $parentId]);
             $parent = $stmt->fetch();

@@ -55,9 +55,55 @@ plugins/
 
 The activation list is simply a database flag; the code itself is loaded on every request by `PluginLoader::loadActivePlugins()`, which then fires the `plugins_loaded` action.
 
+### Installing from the ModoCMS-Plugins catalog
+
+**Plugins → Plugin catalog** reads the list from the
+[`ModoCMS-Plugins/plugins`](https://github.com/ModoCMS-Plugins/plugins)
+repository (`plugins.json`) and automatically discovers new `plugin-*`
+repositories in the organisation. No manual file copying is required:
+
+1. Open **Plugins → Plugin catalog**.
+2. Click **Download and install** (or **Update**) next to a plugin.
+3. The CMS downloads the ZIP from GitHub, validates `plugin.json`, saves a copy
+   of the previous version in `data/backups/plugins/` and extracts the plugin to
+   `plugins/<id>/`.
+4. New plugins are **inactive** — enable them in the **Installed plugins** list.
+
+The catalog is cached in `data/cache/plugins-catalog.json` for 6 hours.
+**Refresh catalog** forces a new download from GitHub.
+
+A plugin intended for the catalog should contain a `plugin.json` file in its
+root:
+
+```json
+{
+  "id": "my-plugin",
+  "name": "My Plugin",
+  "version": "1.0.0",
+  "entry": "my-plugin.php",
+  "description": "Short Polish description.",
+  "description_en": "Short English description.",
+  "requires": { "php": ">=8.0", "modo": ">=3.0" }
+}
+```
+
+Keep the folder name, `id`, `entry` file and the `plugin-<id>` repository name
+consistent. The entry file must be one of: `<id>.php`, `plugin.php`,
+`index.php`.
+
+### Removing a plugin
+
+The **Delete** button in the installed plugin list removes the plugin files and
+its row in the `plugins` table. A backup is created in `data/backups/plugins/`
+first. Settings stored in the `settings` table and tables created by the plugin
+**stay in the database**, so an accidental removal does not destroy data.
+Bundled plugins (Modo Form, Modo Gallery, Modo Carousel, Cookie Consent) can be
+removed, but they return after the next CMS update.
+
 ---
 
 ## 4. The hook system (`Core\Hooks`)
+
 
 All hooks live in the static class `Core\Hooks`. You use two methods to subscribe:
 

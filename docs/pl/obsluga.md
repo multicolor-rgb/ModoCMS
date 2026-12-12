@@ -39,6 +39,12 @@ Dashboard pokazuje:
 Szybki szkic tworzy nieopublikowany wpis blogowy. Edytujesz go później w
 **Treść**.
 
+Kokpit dopasowuje się do szerokości ekranu. Na telefonach metryki tworzą
+siatkę 2×2, a tabele zachowują tytuł, status i akcję, przewijając się w poziomie
+tylko wtedy, gdy to konieczne. Wykresy 14- i 30-dniowe ukrywają etykiety
+wartości, aby nie nachodziły na siebie; dokładne liczby pozostają w podpowiedziach
+po najechaniu na słupek lub punkt.
+
 ---
 
 ## 3. Treść
@@ -212,7 +218,7 @@ zmianami zrób backup.
 | Ogólne | Tytuł, opis, domena, strona główna, motyw, języki, branding, menu nagłówka, domyślne ustawienia customizera. |
 | Treść | Toolbar edytora, grid, rewizje, autosave. |
 | SEO i social | Format tytułu, hreflang, domyślne Open Graph, skrypty head/footer. |
-| Bezpieczeństwo | Limity brute-force, nagłówki/CSP, 2FA, timeout sesji, ważność tokenu API, zaufane hosty. |
+| Bezpieczeństwo | Limity brute-force na konto i na IP, nagłówki/CSP, 2FA, timeout sesji, ważność tokenu API, zaufane hosty/proxy, link do dziennika logowań i wyjątków IP. |
 | Wydajność | Cache pełnostronicowy i TTL, retencja statystyk/audytu, media/WebP/miniatury. |
 | E-mail | `mail()` lub SMTP, dane nadawcy, wiadomość testowa. |
 | Statystyki | Tryb liczenia, typ/kolor/okres wykresu, reset. |
@@ -273,8 +279,13 @@ Endpointy, uprawnienia, przykłady i kody błędów: [API treści](api.md).
   Migracja domeny**.
 - **Utracone 2FA** — administrator może wyłączyć je w bazie
   (`totp_enabled = 0`, `totp_secret = NULL`) albo przywrócić backup.
-- **Blokada logowania** — odczekaj okno brute-force lub wyczyść tabelę
-  `login_attempts`.
+- **Blokada logowania** — otwórz **Ustawienia → Bezpieczeństwo → Otwórz
+  dziennik bezpieczeństwa** (albo pozycję **Bezpieczeństwo** w menu). Strona
+  pokazuje aktywne blokady z adresem IP, kontem, liczbą prób i User-Agentem.
+  Użyj **Odblokuj konto**, aby wyczyścić parę konto/IP, **Odblokuj IP**, aby
+  wyczyścić cały adres, albo **Zaufaj IP**, aby dodać wyjątek. Możesz też
+  odczekać okno brute-force. Nieudane próby są przechowywane przez skonfigurowany
+  okres retencji; odblokowanie oznacza je jako rozwiązane bez usuwania historii.
 - **Błąd motywu** — przełącz motyw w bazie (`active_theme`) lub przywróć
   katalog motywu z backupu.
 

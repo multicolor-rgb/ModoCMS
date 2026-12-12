@@ -25,6 +25,22 @@ final class SiteHealth
             $installed ? '' : 'install.php'
         );
 
+        try {
+            $schemaVersion = Database::schemaVersion();
+            $expectedVersion = Database::expectedSchemaVersion();
+            $rows[] = self::row(
+                'schema',
+                __('Database schema'),
+                $schemaVersion >= $expectedVersion ? 'ok' : 'error',
+                $schemaVersion >= $expectedVersion
+                    ? sprintf(__('Schema revision %d is up to date.'), $schemaVersion)
+                    : sprintf(__('Schema revision %1$d is behind revision %2$d.'), $schemaVersion, $expectedVersion),
+                'settings.php?tab=system'
+            );
+        } catch (\Throwable $e) {
+            $rows[] = self::row('schema', __('Database schema'), 'error', __('The schema version could not be read.'), '');
+        }
+
         $installerPresent = is_file(dirname(__DIR__) . '/install.php');
         $rows[] = self::row(
             'installer',

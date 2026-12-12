@@ -28,6 +28,8 @@
 | Tworzenie motywów | [docs/en/themes.md](docs/en/themes.md) | [docs/pl/motywy.md](docs/pl/motywy.md) |
 | Styl motywu w edytorze | [docs/en/theme-editor-styles.md](docs/en/theme-editor-styles.md) | [docs/pl/styl-motywu-w-edytorze.md](docs/pl/styl-motywu-w-edytorze.md) |
 | API treści | [docs/en/api.md](docs/en/api.md) | [docs/pl/api.md](docs/pl/api.md) |
+| Dane osobowe i retencja | [docs/en/privacy.md](docs/en/privacy.md) | [docs/pl/prywatnosc.md](docs/pl/prywatnosc.md) |
+| Kopie zapasowe i przywracanie | [docs/en/backups.md](docs/en/backups.md) | [docs/pl/kopie-zapasowe.md](docs/pl/kopie-zapasowe.md) |
 | Ustawienia motywu (Customizer) | [docs/en/customizer.md](docs/en/customizer.md) | [docs/pl/customizer.md](docs/pl/customizer.md) |
 | Automatyzacja i konserwacja | [docs/en/automation.md](docs/en/automation.md) | [docs/pl/automatyzacja.md](docs/pl/automatyzacja.md) |
 | Changelog | [CHANGELOG.en.md](CHANGELOG.en.md) | [CHANGELOG.md](CHANGELOG.md) |
@@ -73,6 +75,13 @@
 * **Dokumentacja:** pełny przewodnik po ustawieniach motywu, typach pól i builderze na GitHub Pages.
 
 ---
+
+## 🆕 Co nowego w 4.0.0
+
+* **Bezpieczeństwo:** sesje oparte na bazie, serwerowa sanityzacja HTML z `unfiltered_html`, własność mediów, ponowne uwierzytelnienie zmian konta, podgląd w sandboxie, CSRF instalatora, lista dozwolonych originów API oraz aktualizacje fail-closed z SHA-256/Ed25519.
+* **Spójność danych:** daty publikacji w UTC, ochrona przed cyklami rodziców, transakcyjny zapis z wykrywaniem konfliktów, pełne snapshoty rewizji, kaskadowy kosz, przekierowania wpisów bloga i bezpieczna migracja domeny.
+* **Wydajność:** migracje tylko przy zmianie schematu, kolejka analityki, paginacja panelu, AJAX-owa biblioteka mediów, pamięć podręczna ustawień i ograniczony cache stron.
+* **Operacje:** pełne kopie zapasowe z przywracaniem CLI, retencja, lokalne zasoby motywów (bez CDN), generowane reguły nginx i testy regresji po audycie 3.9.0.
 
 ## 🆕 Co nowego w 3.0.9
 
@@ -274,31 +283,74 @@ sudo systemctl restart apache2
 
 ### Nginx
 
-Nginx **nie czyta** `.htaccess` — potrzebny jest odpowiedni blok `server`. Przykład dla instalacji w **katalogu głównym**:
+Nginx **nie czyta** `.htaccess`. Wspierana konfiguracja jest generowana z
+jednego źródła, `Core\Setup::webServerRules()`, i widoczna w
+**Ustawienia → System**. Aktualny blok wypiszesz przez:
 
-```nginx
-server {
-    listen 80;
-    server_name example.com;
-    root /var/www/html;
-    index index.php;
-
-    location / {
-        try_files $uri $uri/ /index.php?$query_string;
-    }
-
-    location ~ \.php$ {
-        include fastcgi_params;
-        fastcgi_pass unix:/run/php/php8-fpm.sock;   # dostosuj do swojej wersji PHP-FPM
-        fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name;
-    }
-
-    # Zablokuj dostęp do katalogów wewnętrznych
-    location ~* ^/(data|core)/ { deny all; }
-}
+```bash
+php tools/modo.php nginx
 ```
 
-Dla instalacji w **podkatalogu** zmień regułę routingu:
+Wklej go do bloku `server { ... }` i dopasuj `fastcgi_pass` do swojego gniazda
+PHP-FPM. Wygenerowane reguły blokują `data/`, `core/`, `languages/`, `tests/`
+oraz pliki PHP w `plugins/` i `uploads/`, więc są surowsze niż stary przykład.
+
+```nginx
+# ---------------------------------------------------------------------------
+# ModoCMS - nginx equivalent of the shipped .htaccess rules
+# Paste this inside the "server { ... }" block of your site and adjust the
+# fastcgi_pass socket to your PHP-FPM version.
+# ---------------------------------------------------------------------------
+
+# 1. Never serve these directories or files directly
+location ~ ^/(data|languages|core)/  { deny all; }
+location ~ ^/(plugins|tests)/.*\.php$ { deny all; }
+location ~ ^/uploads/cache/         { deny all; }
+location ~ /\.(?!well-known)        { deny all; }
+location ~* \.(sqlite3?|db|sql|log|ini|lock|bak|orig|old|dist)$ { deny all; }
+location ~ ^/uploads/.*\.(php|phtml|php[0-9]|phps|pht|phar|cgi|pl|py|sh|shtml)$ { deny all; }
+location = /modoconfig.php          { deny all; }
+location = /composer.lock           { deny all; }
+
+# 2. Front controller (works in the document root and in a subfolder)
+location / {
+    try_files $uri $uri/ /index.php?$query_string;
+}
+
+# 3. PHP execution
+location ~ \.php$ {
+    try_files $uri =404;
+    include fastcgi_params;
+    fastcgi_pass unix:/run/php/php8.2-fpm.sock;   # adjust to your socket
+    fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name;
+    fastcgi_param HTTPS $https if_not_empty;
+    client_max_body_size 16m;                     # keep >= upload_max_size
+}
+
+# 4. Security headers (mirror of the .htaccess rules)
+add_header X-Content-Type-Options nosniff always;
+add_header X-Frame-Options SAMEORIGIN always;
+add_header X-Permitted-Cross-Domain-Policies none always;
+add_header Content-Security-Policy "default-src 'self' https: data: blob:; script-src 'self' 'unsafe-inline' 'unsafe-eval' blob: https:; style-src 'self' 'unsafe-inline' https:; img-src 'self' data: blob: https:; font-src 'self' data: https:; connect-src 'self' https:; worker-src 'self' blob:; media-src 'self' data: blob: https:; frame-src 'self' https:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'" always;
+add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+add_header Permissions-Policy "geolocation=(), microphone=(), camera=()" always;
+add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+
+
+# 5b. Static asset caching
+location ~* \.(css|js|mjs|woff2?)$ { expires 30d; add_header Cache-Control "public"; }
+location ~* \.(jpg|jpeg|png|gif|webp|svg)$ { expires 7d; add_header Cache-Control "public"; }
+
+# 5. Compression
+gzip on;
+gzip_types text/html text/css text/plain text/xml application/javascript application/json image/svg+xml;
+
+# NOTE: the plugin asset rewrite rules from .htaccess are not needed here -
+# "try_files" already resolves the physical files.
+```
+
+Dla instalacji w **podkatalogu** blok `location /` musi wskazywać na front
+controller podkatalogu, na przykład:
 
 ```nginx
     location /modocms/ {
@@ -475,7 +527,7 @@ Modo CMS obsługuje **dwa sposoby** rozbudowy systemu:
 1. **Natywne pluginy Modo** — oparte na klasie `Core\Hooks` (`Hooks::addAction()` / `Hooks::addFilter()`). Ładowane automatycznie z `plugins/`. Zobacz [docs/pl/pluginy.md](docs/pl/pluginy.md).
 2. **Wtyczki w stylu GetSimple** — oparte na warstwie zgodności (`register_plugin()`, `add_action()`, `createSideMenu()`, `i18n_merge()`). Wygodne przy przenoszeniu istniejących wtyczek GetSimple. Zobacz [docs/pl/wtyczki.md](docs/pl/wtyczki.md).
 
-Oba typy aktywuje się w panelu: **Wtyczki** (`/admin/plugins.php`), który przełącza flagę `is_active` w tabeli `plugins`.
+Oba typy aktywuje się w panelu: **Wtyczki** (`/admin/plugins.php`), który przełącza flagę `is_active` w tabeli `plugins`. W tym samym panelu działa **Katalog wtyczek** — pobieranie, instalacja, aktualizacja i usuwanie wtyczek z organizacji [ModoCMS-Plugins](https://github.com/ModoCMS-Plugins) na GitHubie.
 
 Minimalny przykład natywnego pluginu (`plugins/hello-world.php`):
 
@@ -517,6 +569,16 @@ Użycie w kodzie:
     ['from_email' => 'sklep@example.com', 'html' => false]
 );
 ```
+
+---
+
+## 🙏 Podziękowania
+
+Wydanie 4.0 powstało na podstawie niezależnego audytu ModoCMS 3.9.0
+przygotowanego przez [@hawrylewicz](https://github.com/hawrylewicz).
+Dziękujemy za szczegółowe ustalenia, powtarzalne raporty i konkretne
+propozycje poprawek — miały bezpośredni wpływ na zmiany w bezpieczeństwie,
+spójności danych i wydajności w tym wydaniu.
 
 ---
 

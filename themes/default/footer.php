@@ -1,3 +1,4 @@
+<?php $sharedUrl = htmlspecialchars(rtrim(site_url('assets', false), '/'), ENT_QUOTES, 'UTF-8'); ?>
 </main>
 
     <footer class="site-footer bg-body border-top mt-auto pt-5 pb-4">
@@ -49,7 +50,7 @@
     </button>
     <?php endif; ?>
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="<?= $sharedUrl ?>/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
     <script src="<?= htmlspecialchars(get_theme_url(), ENT_QUOTES, 'UTF-8') ?>/assets/js/theme.js"></script>
     <?php theme_footer(); ?>
 </body>

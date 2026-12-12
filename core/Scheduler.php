@@ -63,6 +63,7 @@ final class Scheduler
         try {
             Security::prune();
             Analytics::prune();
+            $result['analytics_flushed'] = Analytics::flushQueue();
             $result['pruned'] = 1;
         } catch (\Throwable $e) {
             $result['errors'][] = 'prune: ' . $e->getMessage();
@@ -74,6 +75,27 @@ final class Scheduler
         } catch (\Throwable $e) {
             $result['errors'][] = 'trash: ' . $e->getMessage();
             Logger::exception($e, 'Cron trash cleanup failed');
+        }
+
+        try {
+            $result['backups'] = Backup::prune();
+        } catch (\Throwable $e) {
+            $result['errors'][] = 'backups: ' . $e->getMessage();
+            Logger::exception($e, 'Cron backup retention failed');
+        }
+
+        try {
+            $result['privacy'] = self::prunePersonalData();
+        } catch (\Throwable $e) {
+            $result['errors'][] = 'privacy: ' . $e->getMessage();
+            Logger::exception($e, 'Cron personal-data retention failed');
+        }
+
+        try {
+            $result['update_backups'] = Updater::pruneUpdateBackups();
+        } catch (\Throwable $e) {
+            $result['errors'][] = 'update-backups: ' . $e->getMessage();
+            Logger::exception($e, 'Cron update-backup retention failed');
         }
 
         try {
@@ -107,7 +129,7 @@ final class Scheduler
         try {
             Database::getConnection()
                 ->prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('scheduler_last_run', :value)")
-                ->execute([':value' => date('Y-m-d H:i:s')]);
+                ->execute([':value' => Time::nowUtc()]);
         } catch (\Throwable $e) {
             // Non-fatal.
         }
@@ -118,11 +140,41 @@ final class Scheduler
         return $result;
     }
 
+    /** Removes old form submissions, consent entries and expired salt files. */
+    private static function prunePersonalData(): int
+    {
+        $db = Database::getConnection();
+        $removed = Privacy::pruneSalts();
+        $tables = [
+            'modo_form_submissions' => ['column' => 'created_at', 'setting' => 'form_retention_days', 'default' => 90],
+            'cookie_consent_log'    => ['column' => 'created_at', 'setting' => 'consent_retention_days', 'default' => 365],
+        ];
+
+        foreach ($tables as $table => $meta) {
+            $exists = $db->prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = :name LIMIT 1");
+            $exists->execute([':name' => $table]);
+            if ($exists->fetchColumn() === false) {
+                continue;
+            }
+
+            $days = (int) Router::getOption($meta['setting'], (string) $meta['default']);
+            if ($days <= 0) {
+                continue;
+            }
+            $cutoff = gmdate('Y-m-d H:i:s', time() - ($days * 86400));
+            $stmt = $db->prepare("DELETE FROM {$table} WHERE {$meta['column']} < :cutoff");
+            $stmt->execute([':cutoff' => $cutoff]);
+            $removed += $stmt->rowCount();
+        }
+
+        return $removed;
+    }
+
     /** Permanently removes documents that have been in the trash longer than the retention period. */
     public static function purgeTrash(): int
     {
         $days = max(1, (int)Router::getOption('trash_retention_days', '30'));
-        $cutoff = date('Y-m-d H:i:s', time() - ($days * 86400));
+        $cutoff = gmdate('Y-m-d H:i:s', time() - ($days * 86400));
         $db = Database::getConnection();
 
         $stmt = $db->prepare("SELECT id FROM pages WHERE deleted_at IS NOT NULL AND deleted_at < :cutoff");

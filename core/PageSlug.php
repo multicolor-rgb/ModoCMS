@@ -48,7 +48,7 @@ final class PageSlug
      */
     public static function exists(\PDO $db, string $slug, string $lang, int $ignoreId = 0): bool
     {
-        $sql = "SELECT 1 FROM pages WHERE slug = :slug AND lang = :lang";
+        $sql = "SELECT 1 FROM pages WHERE slug = :slug AND lang = :lang AND deleted_at IS NULL";
         $params = [':slug' => $slug, ':lang' => $lang];
 
         if ($ignoreId > 0) {

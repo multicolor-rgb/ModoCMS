@@ -10,6 +10,11 @@ declare(strict_types=1);
  *   php tools/modo.php sitemap
  *   php tools/modo.php thumbs
  *   php tools/modo.php audit:prune
+ *   php tools/modo.php backup:create
+ *   php tools/modo.php backup:list
+ *   php tools/modo.php backup:restore <file.zip>
+ *   php tools/modo.php backup:prune
+ *   php tools/modo.php nginx
  *   php tools/modo.php i18n
  */
 
@@ -22,6 +27,7 @@ $root = dirname(__DIR__);
 require_once $root . '/core/bootstrap.php';
 
 use Core\Audit;
+use Core\Backup;
 use Core\Database;
 use Core\Logger;
 use Core\MediaLibrary;
@@ -111,10 +117,39 @@ switch ($command) {
         out('Pruned audit, login-attempt and rate-limit rows.');
         break;
 
+    case 'backup:create':
+        out('Created ' . Backup::createFullArchive());
+        break;
+
+    case 'backup:list':
+        foreach (Backup::listBackups() as $backup) {
+            out($backup['date'] . '  ' . Backup::formatBytes((int) $backup['size']) . '  ' . $backup['filename']);
+        }
+        break;
+
+    case 'backup:restore':
+        $file = (string) ($argv[2] ?? '');
+        if ($file === '') {
+            fail('Usage: php tools/modo.php backup:restore <file.zip>');
+        }
+        $result = Backup::restoreFullArchive($file);
+        Sitemap::generate();
+        Sitemap::generateRobotsTxt();
+        out('Restored database and ' . $result['files'] . ' configuration file(s).');
+        break;
+
+    case 'backup:prune':
+        out('Removed ' . Backup::prune() . ' expired backup(s).');
+        break;
+
+    case 'nginx':
+        out(Setup::webServerRules());
+        break;
+
     case 'i18n':
         passthru(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg($root . '/tools/i18n-audit.php'), $status);
         exit((int)$status);
 
     default:
-        fail('Unknown command: ' . $command . PHP_EOL . 'Available: health, cache:purge, sitemap, thumbs, audit:prune, i18n');
+        fail('Unknown command: ' . $command . PHP_EOL . 'Available: health, cache:purge, sitemap, thumbs, audit:prune, backup:create, backup:list, backup:restore, backup:prune, nginx, i18n');
 }

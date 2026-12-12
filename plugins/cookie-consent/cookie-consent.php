@@ -493,7 +493,7 @@ if (!class_exists('ModoCookieConsent')) {
                         ':action' => $action,
                         ':cats'   => json_encode($cats, JSON_UNESCAPED_UNICODE),
                         ':pv'     => self::opt('policy_version'),
-                        ':ip'     => hash('sha256', (\Core\Security::clientIp() ?? '') . date('Y-m-d')),
+                        ':ip'     => \Core\Privacy::hashIp((string) \Core\Security::clientIp()),
                         ':ua'     => substr((string)($_SERVER['HTTP_USER_AGENT'] ?? ''), 0, 190),
                     ]);
                 } catch (\Throwable $e) {

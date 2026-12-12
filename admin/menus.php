@@ -7,6 +7,10 @@ use Core\Security;
 
 Auth::requireCapability('manage_settings');
 
+if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+    \Core\PageCache::purge();
+}
+
 $db = Database::getConnection();
 $message = '';
 $messageType = 'success';
@@ -32,15 +36,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
     }
 }
 
-// Delete menu
-if (isset($_GET['delete_menu']) && isset($_GET['csrf'])) {
-    if (Security::verifyCsrfToken($_GET['csrf'])) {
-        $delId = (int)$_GET['delete_menu'];
-        $stmt = $db->prepare("DELETE FROM menus WHERE id = :id");
-        $stmt->execute([':id' => $delId]);
-        header("Location: menus.php");
-        exit;
-    }
+// Delete menu (POST only; the CSRF token never belongs in a URL)
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'delete_menu') {
+    if (!Security::verifyCsrfToken($_POST['csrf_token'] ?? '')) die('Invalid CSRF');
+    $delId = (int) ($_POST['menu_id'] ?? 0);
+    $db->prepare("DELETE FROM menus WHERE id = :id")->execute([':id' => $delId]);
+    header("Location: menus.php");
+    exit;
 }
 
 // Add single item
@@ -85,15 +87,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
     exit;
 }
 
-// Delete single item
-if (isset($_GET['delete_item']) && isset($_GET['csrf'])) {
-    if (Security::verifyCsrfToken($_GET['csrf'])) {
-        $itemId = (int)$_GET['delete_item'];
-        $stmt = $db->prepare("DELETE FROM menu_items WHERE id = :id OR parent_id = :id");
-        $stmt->execute([':id' => $itemId]);
-        header("Location: menus.php?menu={$selectedMenuId}");
-        exit;
-    }
+// Delete single item (POST only)
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'delete_item') {
+    if (!Security::verifyCsrfToken($_POST['csrf_token'] ?? '')) die('Invalid CSRF');
+    $itemId = (int) ($_POST['item_id'] ?? 0);
+    $stmt = $db->prepare("DELETE FROM menu_items WHERE id = :id OR parent_id = :id");
+    $stmt->execute([':id' => $itemId]);
+    header("Location: menus.php?menu={$selectedMenuId}");
+    exit;
 }
 
 // Fetch published pages for quick links
@@ -111,7 +112,10 @@ function buildPageHierarchyUrl(array $page, array $lookup): string {
 
     $slugs = [$page['slug']];
     $currParent = (int)$page['parent_id'];
-    while ($currParent > 0 && isset($lookup[$currParent])) {
+    $visited = [];
+    $limit = 100;
+    while ($currParent > 0 && isset($lookup[$currParent]) && !isset($visited[$currParent]) && $limit-- > 0) {
+        $visited[$currParent] = true;
         if ($lookup[$currParent]['slug'] !== 'home') {
             array_unshift($slugs, $lookup[$currParent]['slug']);
         }
@@ -294,13 +298,18 @@ require_once __DIR__ . '/views/header.php';
     </form>
     <div style="display: flex; gap: 10px;">
         <?php if ($currentMenu && count($allMenus) > 1): ?>
-            <a href="menus.php?delete_menu=<?= $currentMenu['id'] ?>&csrf=<?= Security::generateCsrfToken() ?>"
-               class="btn btn-danger-ghost"
-               data-confirm
-               data-confirm-title="<?= _e('Delete Menu') ?>"
-               data-confirm-message="<?= _e('Delete this entire menu? All links inside it will be removed.') ?>"
-               data-confirm-ok="<?= _e('Delete') ?>"
-               data-confirm-danger><?= _e('Delete Menu') ?></a>
+            <form method="POST" action="menus.php" style="display: inline;">
+                <input type="hidden" name="action" value="delete_menu">
+                <input type="hidden" name="menu_id" value="<?= (int) $currentMenu['id'] ?>">
+                <input type="hidden" name="csrf_token" value="<?= Security::generateCsrfToken() ?>">
+                <button type="submit"
+                        class="btn btn-danger-ghost"
+                        data-confirm
+                        data-confirm-title="<?= _e('Delete Menu') ?>"
+                        data-confirm-message="<?= _e('Delete this entire menu? All links inside it will be removed.') ?>"
+                        data-confirm-ok="<?= _e('Delete') ?>"
+                        data-confirm-danger><?= _e('Delete Menu') ?></button>
+            </form>
         <?php endif; ?>
         <button type="button" class="btn btn-secondary" onclick="document.getElementById('new-menu-box').style.display='block'"><?= _e('+ New Menu') ?></button>
     </div>
@@ -438,16 +447,21 @@ require_once __DIR__ . '/views/header.php';
                                                     <button type="button" class="action-icon-btn primary-hover" onclick="toggleDetails(<?= $nid ?>)" title="<?= _e('Edit Details') ?>">
                                                         <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
                                                     </button>
-                                                    <a href="menus.php?menu=<?= $menuId ?>&delete_item=<?= $nid ?>&csrf=<?= Security::generateCsrfToken() ?>"
-                                                       class="action-icon-btn danger-hover"
-                                                       data-confirm
-                                                       data-confirm-title="<?= _e('Delete Link') ?>"
-                                                       data-confirm-message="<?= _e('Delete this link and its sub-items?') ?>"
-                                                       data-confirm-ok="<?= _e('Delete') ?>"
-                                                       data-confirm-danger
-                                                       title="<?= _e('Delete Link') ?>">
-                                                        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
-                                                    </a>
+                                                    <form method="POST" action="menus.php?menu=<?= (int) $menuId ?>" style="display: inline;">
+                                                        <input type="hidden" name="action" value="delete_item">
+                                                        <input type="hidden" name="item_id" value="<?= (int) $nid ?>">
+                                                        <input type="hidden" name="csrf_token" value="<?= Security::generateCsrfToken() ?>">
+                                                        <button type="submit"
+                                                                class="action-icon-btn danger-hover"
+                                                                data-confirm
+                                                                data-confirm-title="<?= _e('Delete Link') ?>"
+                                                                data-confirm-message="<?= _e('Delete this link and its sub-items?') ?>"
+                                                                data-confirm-ok="<?= _e('Delete') ?>"
+                                                                data-confirm-danger
+                                                                title="<?= _e('Delete Link') ?>">
+                                                            <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                                                        </button>
+                                                    </form>
                                                 </div>
                                             </div>
 
