@@ -22,15 +22,19 @@ if (!Auth::can('manage_media') && !Auth::can('manage_pages')) {
 }
 
 $folderParam = $_GET['folder'] ?? null;
-$folder = null;
-if (is_string($folderParam) && $folderParam !== '' && $folderParam !== '__all__') {
-    $resolved = MediaLibrary::resolveFolder($folderParam);
-    if ($resolved === null) {
-        http_response_code(400);
-        echo json_encode(['ok' => false, 'error' => 'invalid_folder']);
-        exit;
+$folder = null; // all folders
+if (is_string($folderParam) && $folderParam !== '__all__') {
+    if ($folderParam === '' || $folderParam === 'root') {
+        $folder = '';
+    } else {
+        $resolved = MediaLibrary::resolveFolder($folderParam);
+        if ($resolved === null) {
+            http_response_code(400);
+            echo json_encode(['ok' => false, 'error' => 'invalid_folder']);
+            exit;
+        }
+        $folder = basename($resolved);
     }
-    $folder = basename($resolved);
 }
 
 $limit = max(1, min(100, (int) ($_GET['limit'] ?? 24)));
