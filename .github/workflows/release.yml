@@ -91,6 +91,25 @@ jobs:
           unzip -l "ModoCMS-${TAG}.zip" | tail -5
           cat SHA256SUMS
 
+      - name: Sign checksums (optional)
+        env:
+          RELEASE_SIGNING_KEY: ${{ secrets.RELEASE_SIGNING_KEY }}
+        run: |
+          if [ -z "$RELEASE_SIGNING_KEY" ]; then
+            echo "No RELEASE_SIGNING_KEY configured; publishing checksums only."
+            exit 0
+          fi
+          php -r '
+            $key = base64_decode(getenv("RELEASE_SIGNING_KEY"), true);
+            if (!is_string($key) || strlen($key) !== SODIUM_CRYPTO_SIGN_SECRETKEYBYTES) {
+                fwrite(STDERR, "Invalid RELEASE_SIGNING_KEY\n");
+                exit(1);
+            }
+            $sums = file_get_contents("SHA256SUMS");
+            $sig = sodium_crypto_sign_detached($sums, $key);
+            file_put_contents("SHA256SUMS.sig", base64_encode($sig) . "\n");
+          '
+
       - name: Generate release notes from the changelog
         run: |
           VERSION="${{ steps.v.outputs.version }}"
@@ -146,3 +165,4 @@ jobs:
           files: |
             ModoCMS-*.zip
             SHA256SUMS
+            SHA256SUMS.sig

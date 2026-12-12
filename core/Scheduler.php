@@ -92,6 +92,13 @@ final class Scheduler
         }
 
         try {
+            $result['update_backups'] = Updater::pruneUpdateBackups();
+        } catch (\Throwable $e) {
+            $result['errors'][] = 'update-backups: ' . $e->getMessage();
+            Logger::exception($e, 'Cron update-backup retention failed');
+        }
+
+        try {
             $lastRun = (string)Router::getOption('scheduler_last_run', '');
             $stmt = Database::getConnection()->prepare("
                 SELECT COUNT(*) FROM pages

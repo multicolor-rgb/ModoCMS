@@ -241,6 +241,12 @@ final class Updater
             return self::failure($from, $to, 'The release has no known SHA-256 checksum. Install it manually after verifying the archive.');
         }
 
+        try {
+            self::verifyReleaseSignature($release);
+        } catch (\Throwable $e) {
+            return self::failure($from, $to, 'The release signature could not be verified: ' . $e->getMessage());
+        }
+
         $requirements = self::requirements();
         if (!$requirements['zip']) {
             return self::failure($from, $to, 'The PHP ZipArchive extension is required to install updates.');
@@ -307,6 +313,7 @@ final class Updater
                 throw new \RuntimeException('The package did not contain any application files.');
             }
 
+            $removedObsolete = self::removeObsoleteFiles($packageRoot);
             self::purgeCaches();
             self::log('Updated ModoCMS from ' . $from . ' to ' . $to . '. Backup: ' . $backupDir);
 
@@ -725,6 +732,43 @@ final class Updater
     /**
      * @param array<int,string> $headers
      */
+    /**
+     * Optional Ed25519 signature over SHA256SUMS. Configure the public key as
+     * "update_public_key" (hex) in modoconfig.php; when present, a release
+     * without a valid SHA256SUMS.sig is refused.
+     */
+    private static function verifyReleaseSignature(array $release): void
+    {
+        $publicKey = '';
+        try {
+            $publicKey = trim((string) Config::getString('update_public_key', ''));
+        } catch (\Throwable $e) {
+            $publicKey = '';
+        }
+        if ($publicKey === '') {
+            return;
+        }
+        if (!function_exists('sodium_crypto_sign_verify_detached')) {
+            throw new \RuntimeException('The sodium extension is required to verify release signatures.');
+        }
+
+        $tag = (string) ($release['tag'] ?? '');
+        if ($tag === '') {
+            throw new \RuntimeException('The release tag is missing.');
+        }
+        $base = 'https://github.com/' . self::REPO . '/releases/download/' . rawurlencode($tag) . '/';
+        $sums = self::httpGet($base . 'SHA256SUMS', 65536, ['Accept: text/plain']);
+        $signature = base64_decode(trim(self::httpGet($base . 'SHA256SUMS.sig', 65536, ['Accept: text/plain'])), true);
+        $key = hex2bin($publicKey);
+
+        if (!is_string($signature) || $signature === '' || !is_string($key) || strlen($key) !== SODIUM_CRYPTO_SIGN_PUBLICKEYBYTES) {
+            throw new \RuntimeException('The release signature or public key is malformed.');
+        }
+        if (!sodium_crypto_sign_verify_detached($signature, $sums, $key)) {
+            throw new \RuntimeException('The release signature is invalid.');
+        }
+    }
+
     /** Extracts the SHA-256 for $fileName from a sha256sum-compatible file. */
     private static function checksumForFile(string $body, string $fileName): string
     {
@@ -1136,6 +1180,58 @@ final class Updater
         }
 
         return '';
+    }
+
+    /**
+     * Removes files from previous releases that are not part of the new
+     * package. Only application directories are touched; user content,
+     * themes and third-party plugins are preserved.
+     */
+    private static function removeObsoleteFiles(string $packageRoot): int
+    {
+        $appRoot = dirname(__DIR__);
+        $removed = 0;
+
+        foreach (['admin', 'api', 'core', 'languages'] as $directory) {
+            $root = $appRoot . '/' . $directory;
+            if (!is_dir($root)) {
+                continue;
+            }
+            $iterator = new \RecursiveIteratorIterator(
+                new \RecursiveDirectoryIterator($root, \FilesystemIterator::SKIP_DOTS),
+                \RecursiveIteratorIterator::LEAVES_ONLY
+            );
+            foreach ($iterator as $file) {
+                if (!$file->isFile() || $file->isLink()) {
+                    continue;
+                }
+                $relative = str_replace('\\', '/', substr($file->getPathname(), strlen($appRoot) + 1));
+                if (!is_file($packageRoot . '/' . $relative) && @unlink($file->getPathname())) {
+                    $removed++;
+                }
+            }
+        }
+
+        if ($removed > 0) {
+            self::log('Removed ' . $removed . ' obsolete file(s) from the previous release.');
+        }
+
+        return $removed;
+    }
+
+    /** Deletes the oldest update backup directories, keeping the newest ones. */
+    public static function pruneUpdateBackups(int $keep = 5): int
+    {
+        $dirs = glob(self::dataPath() . '/backups/update-*', GLOB_ONLYDIR) ?: [];
+        usort($dirs, static fn (string $a, string $b): int => (int) @filemtime($b) <=> (int) @filemtime($a));
+
+        $removed = 0;
+        foreach (array_slice($dirs, max(0, $keep)) as $dir) {
+            self::removeDirectory($dir);
+            $removed++;
+        }
+
+        return $removed;
     }
 
     // ---------------------------------------------------------------------
