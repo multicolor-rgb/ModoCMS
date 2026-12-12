@@ -2,7 +2,8 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'release/**']
+    tags: ['v*.*.*']
   pull_request:
   workflow_dispatch:
 
@@ -43,6 +44,11 @@ jobs:
 
       - name: Plugin catalog tests
         run: php tests/plugin-catalog.php
+
+      - name: Slug and category tests
+        run: |
+          php tests/slug.php
+          php tests/category-tree.php
 
   smoke:
     name: Smoke test
