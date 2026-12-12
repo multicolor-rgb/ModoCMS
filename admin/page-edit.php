@@ -607,6 +607,30 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 \Core\Redirects::add($oldChildPath, $newChildPath);
             }
         }
+
+        // Blog posts are virtual children of the configured posts page, so a
+        // change of that page's slug also changes every post URL.
+        $postsPageId = (int) Router::getOption('posts_page_id', '0');
+        $oldPageSlug = (string) ($existing['slug'] ?? '');
+        if ($postsPageId > 0 && $postsPageId === $id && $oldPageSlug !== '' && $oldPageSlug !== $slug) {
+            $multilingual = Router::getOption('multilingual_frontend', '0') === '1';
+            $defaultLang = I18n::getDefaultLocale();
+            $postStmt = $db->query("SELECT slug, lang FROM pages WHERE type = 'post' AND deleted_at IS NULL");
+            foreach ($postStmt->fetchAll() as $post) {
+                $postSlug = (string) ($post['slug'] ?? '');
+                if ($postSlug === '') {
+                    continue;
+                }
+                $postLang = (string) ($post['lang'] ?? '');
+                $prefix = ($multilingual && $postLang !== '' && $postLang !== $defaultLang)
+                    ? '/' . rawurlencode($postLang)
+                    : '';
+                \Core\Redirects::add(
+                    $prefix . '/' . $oldPageSlug . '/' . $postSlug,
+                    $prefix . '/' . $slug . '/' . $postSlug
+                );
+            }
+        }
     }
 
     // Invalidate the full-page cache after any content change.
