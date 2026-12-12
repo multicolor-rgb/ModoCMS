@@ -129,33 +129,7 @@ final class Redirects
             return '';
         }
 
-        $page = $lookup[$pageId];
-        $segments = [];
-
-        if (($page['type'] ?? '') === 'post') {
-            $segments[] = Router::getPostsPageSlug();
-            $segments[] = (string)$page['slug'];
-        } else {
-            $current = $pageId;
-            $guard = 0;
-            $visited = [];
-            while ($current > 0 && isset($lookup[$current]) && !isset($visited[$current]) && $guard++ < 50) {
-                $visited[$current] = true;
-                if (($lookup[$current]['slug'] ?? '') !== 'home') {
-                    array_unshift($segments, (string)$lookup[$current]['slug']);
-                }
-                $current = (int)($lookup[$current]['parent_id'] ?? 0);
-            }
-        }
-
-        $prefix = '';
-        $lang = (string)($page['lang'] ?? '');
-        if (Router::getOption('multilingual_frontend', '0') === '1' && $lang !== '' && $lang !== I18n::getDefaultLocale()) {
-            $prefix = rawurlencode($lang);
-        }
-
-        $full = trim($prefix . '/' . implode('/', array_map('rawurlencode', $segments)), '/');
-        return $full === '' ? '/' : '/' . $full;
+        return PageUrl::path($lookup[$pageId], $lookup);
     }
 
     public static function publicPath(int $pageId): string
