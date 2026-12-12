@@ -587,6 +587,9 @@ require_once __DIR__ . '/views/header.php';
 <?php if (isset($_GET['bulk']) && $_GET['bulk'] !== 'none'): ?>
     <div class="card" style="border-left: 4px solid var(--success, #10b981); background: rgba(16, 185, 129, 0.08); padding: 12px 16px; margin-bottom: 20px; color: #34d399; font-weight: 500;">
         <?= _e('Bulk action applied to') ?> <strong><?= (int)($_GET['count'] ?? 0) ?></strong> <?= _e('item(s).') ?>
+        <?php if ((int) ($_GET['skipped'] ?? 0) > 0): ?>
+            <span style="display: block; margin-top: 4px; font-size: 12px;"><?= sprintf(_e('%d item(s) were skipped because the target slug already exists.'), (int) $_GET['skipped']) ?></span>
+        <?php endif; ?>
     </div>
 <?php endif; ?>
 
