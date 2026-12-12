@@ -69,6 +69,22 @@ expect_status "/robots.txt" 200
 expect_status "/api/content.php" 401
 expect_status "/admin/upload.php" 401
 
+# S1: the stored hash must never be accepted as a bearer token.
+php -r '
+chdir($argv[1]);
+require "core/bootstrap.php";
+\Core\Database::getConnection()
+    ->prepare("UPDATE users SET api_token = :t, api_token_expires = NULL WHERE id = 1")
+    ->execute([":t" => hash("sha256", "smoke-api-token")]);
+' "$TMP"
+HASH_STATUS="$(curl -sS -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $(php -r 'echo hash("sha256", "smoke-api-token");')" "http://127.0.0.1:${PORT}/api/content.php")"
+RAW_STATUS="$(curl -sS -o /dev/null -w '%{http_code}' -H "Authorization: Bearer smoke-api-token" "http://127.0.0.1:${PORT}/api/content.php")"
+if [ "$HASH_STATUS" != "401" ] || [ "$RAW_STATUS" != "200" ]; then
+    echo "FAIL API auth: stored hash -> ${HASH_STATUS}, raw token -> ${RAW_STATUS}" >&2
+    exit 1
+fi
+echo "OK API bearer token (hash rejected, raw accepted)"
+
 php "$ROOT/tests/category-tree.php"
 php "$ROOT/tests/slug.php"
 MODO_SMOKE=1 php "$TMP/tests/login-throttle.php"
