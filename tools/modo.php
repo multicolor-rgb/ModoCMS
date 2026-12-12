@@ -14,6 +14,7 @@ declare(strict_types=1);
  *   php tools/modo.php backup:list
  *   php tools/modo.php backup:restore <file.zip>
  *   php tools/modo.php backup:prune
+ *   php tools/modo.php nginx
  *   php tools/modo.php i18n
  */
 
@@ -141,10 +142,14 @@ switch ($command) {
         out('Removed ' . Backup::prune() . ' expired backup(s).');
         break;
 
+    case 'nginx':
+        out(Setup::webServerRules());
+        break;
+
     case 'i18n':
         passthru(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg($root . '/tools/i18n-audit.php'), $status);
         exit((int)$status);
 
     default:
-        fail('Unknown command: ' . $command . PHP_EOL . 'Available: health, cache:purge, sitemap, thumbs, audit:prune, backup:create, backup:list, backup:restore, backup:prune, i18n');
+        fail('Unknown command: ' . $command . PHP_EOL . 'Available: health, cache:purge, sitemap, thumbs, audit:prune, backup:create, backup:list, backup:restore, backup:prune, nginx, i18n');
 }
