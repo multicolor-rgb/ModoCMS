@@ -591,6 +591,10 @@ final class PluginCatalog
         }
 
         $branchPath = implode('/', array_map('rawurlencode', explode('/', $branch !== '' ? $branch : 'main')));
+        $declaredHash = strtolower(trim((string) ($meta['sha256'] ?? '')));
+        if (!preg_match('/^[a-f0-9]{64}$/', $declaredHash)) {
+            $declaredHash = '';
+        }
 
         return self::normalizeEntry([
             'id'           => $id,
@@ -612,7 +616,7 @@ final class PluginCatalog
                 'target' => 'plugins/' . $id,
                 'entry'  => $entryFile,
                 'size'   => 0,
-                'sha256' => '',
+                'sha256' => $declaredHash,
             ],
             'updated'      => self::date((string)($repo['pushed_at'] ?? '')),
         ]);

@@ -235,6 +235,12 @@ final class Updater
             return self::failure($from, $to, 'The release does not contain a ZIP package.');
         }
 
+        // Fail closed: TLS alone is not an integrity check for a package that
+        // replaces the whole application.
+        if (!preg_match('/^[a-f0-9]{64}$/i', (string) ($asset['sha256'] ?? ''))) {
+            return self::failure($from, $to, 'The release has no known SHA-256 checksum. Install it manually after verifying the archive.');
+        }
+
         $requirements = self::requirements();
         if (!$requirements['zip']) {
             return self::failure($from, $to, 'The PHP ZipArchive extension is required to install updates.');
@@ -280,12 +286,12 @@ final class Updater
                 throw new \RuntimeException('The downloaded package has an invalid size.');
             }
 
-            $expectedHash = (string)($asset['sha256'] ?? '');
-            if ($expectedHash !== '') {
-                $actualHash = @hash_file('sha256', $zipPath);
-                if (!is_string($actualHash) || !hash_equals(strtolower($expectedHash), strtolower($actualHash))) {
-                    throw new \RuntimeException('The downloaded package checksum is invalid.');
-                }
+            $expectedHash = (string) ($asset['sha256'] ?? '');
+            $actualHash = @hash_file('sha256', $zipPath);
+            if (!preg_match('/^[a-f0-9]{64}$/i', $expectedHash)
+                || !is_string($actualHash)
+                || !hash_equals(strtolower($expectedHash), strtolower($actualHash))) {
+                throw new \RuntimeException('The downloaded package checksum is invalid.');
             }
 
             $extractDir = self::dataPath() . '/extract-' . date('Ymd-His') . '-' . bin2hex(random_bytes(4));
@@ -571,6 +577,24 @@ final class Updater
             $assetUrl = 'https://github.com/' . self::REPO . '/releases/download/'
                 . rawurlencode($tag) . '/' . rawurlencode($assetName);
 
+            // The Atom feed has no digest. Read the checksum file that the
+            // release workflow publishes next to the archive; a release without
+            // it is intentionally not installable automatically.
+            $sha256 = '';
+            foreach (['SHA256SUMS', 'SHA256SUMS.txt'] as $checksumName) {
+                $checksumUrl = 'https://github.com/' . self::REPO . '/releases/download/'
+                    . rawurlencode($tag) . '/' . rawurlencode($checksumName);
+                try {
+                    $sums = self::httpGet($checksumUrl, 65536, ['Accept: text/plain']);
+                    $sha256 = self::checksumForFile($sums, $assetName);
+                    if ($sha256 !== '') {
+                        break;
+                    }
+                } catch (\Throwable $e) {
+                    // Try the next conventional checksum file name.
+                }
+            }
+
             return [
                 'version'      => $version,
                 'tag'          => $tag,
@@ -583,7 +607,7 @@ final class Updater
                     'name'   => $assetName,
                     'url'    => $assetUrl,
                     'size'   => 0,
-                    'sha256' => '',
+                    'sha256' => $sha256,
                 ],
             ];
         }
@@ -701,6 +725,21 @@ final class Updater
     /**
      * @param array<int,string> $headers
      */
+    /** Extracts the SHA-256 for $fileName from a sha256sum-compatible file. */
+    private static function checksumForFile(string $body, string $fileName): string
+    {
+        foreach (preg_split('/\R/', $body) ?: [] as $line) {
+            if (preg_match('/^([a-f0-9]{64})\s+\*?(.+)$/i', trim($line), $match) !== 1) {
+                continue;
+            }
+            if (basename(trim($match[2])) === $fileName) {
+                return strtolower($match[1]);
+            }
+        }
+
+        return '';
+    }
+
     private static function httpGet(string $url, int $maxBytes, array $headers = []): string
     {
         if (!self::isAllowedUrl($url)) {

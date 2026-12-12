@@ -224,12 +224,14 @@ final class PluginInstaller
                 throw new \RuntimeException('The downloaded plugin package has an invalid size.');
             }
 
-            $expectedHash = (string)($entry['download']['sha256'] ?? '');
-            if ($expectedHash !== '') {
-                $actualHash = @hash_file('sha256', $zipPath);
-                if (!is_string($actualHash) || !hash_equals($expectedHash, strtolower($actualHash))) {
-                    throw new \RuntimeException('The downloaded plugin package checksum is invalid.');
-                }
+            // Fail closed: a plugin package replaces executable PHP code.
+            $expectedHash = strtolower((string) ($entry['download']['sha256'] ?? ''));
+            if (!preg_match('/^[a-f0-9]{64}$/', $expectedHash)) {
+                throw new \RuntimeException('The plugin catalog entry has no SHA-256 checksum, so the package was not installed.');
+            }
+            $actualHash = @hash_file('sha256', $zipPath);
+            if (!is_string($actualHash) || !hash_equals($expectedHash, $actualHash)) {
+                throw new \RuntimeException('The downloaded plugin package checksum is invalid.');
             }
 
             self::ensureDir($extractDir);
