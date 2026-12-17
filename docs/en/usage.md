@@ -39,6 +39,45 @@ Each account can adjust the panel:
   <figcaption>My Profile: colour scheme, menu layout, presets and item groups.</figcaption>
 </figure>
 
+The menu layout and the colour scheme work independently. Below is the same
+dashboard with a vertical sidebar and with a horizontal top menu, in four colour
+schemes.
+
+<div class="doc-shots">
+  <figure class="doc-shot">
+    <img src="/assets/img/screenshots/panel-vertical-default.webp" alt="Vertical panel, Default scheme" loading="lazy">
+    <figcaption>Vertical panel, Default scheme.</figcaption>
+  </figure>
+  <figure class="doc-shot">
+    <img src="/assets/img/screenshots/panel-vertical-wordpress.webp" alt="Vertical panel, WordPress scheme" loading="lazy">
+    <figcaption>Vertical panel, WordPress scheme.</figcaption>
+  </figure>
+  <figure class="doc-shot">
+    <img src="/assets/img/screenshots/panel-vertical-grav.webp" alt="Vertical panel, Grav CMS scheme" loading="lazy">
+    <figcaption>Vertical panel, Grav CMS scheme.</figcaption>
+  </figure>
+  <figure class="doc-shot">
+    <img src="/assets/img/screenshots/panel-vertical-bludit.webp" alt="Vertical panel, Bludit scheme" loading="lazy">
+    <figcaption>Vertical panel, Bludit scheme.</figcaption>
+  </figure>
+  <figure class="doc-shot">
+    <img src="/assets/img/screenshots/panel-horizontal-default.webp" alt="Horizontal panel, Default scheme" loading="lazy">
+    <figcaption>Horizontal panel, Default scheme.</figcaption>
+  </figure>
+  <figure class="doc-shot">
+    <img src="/assets/img/screenshots/panel-horizontal-wordpress.webp" alt="Horizontal panel, WordPress scheme" loading="lazy">
+    <figcaption>Horizontal panel, WordPress scheme.</figcaption>
+  </figure>
+  <figure class="doc-shot">
+    <img src="/assets/img/screenshots/panel-horizontal-grav.webp" alt="Horizontal panel, Grav CMS scheme" loading="lazy">
+    <figcaption>Horizontal panel, Grav CMS scheme.</figcaption>
+  </figure>
+  <figure class="doc-shot">
+    <img src="/assets/img/screenshots/panel-horizontal-bludit.webp" alt="Horizontal panel, Bludit scheme" loading="lazy">
+    <figcaption>Horizontal panel, Bludit scheme.</figcaption>
+  </figure>
+</div>
+
 ---
 
 ## 2. Dashboard
