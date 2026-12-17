@@ -77,6 +77,10 @@
 
 ---
 
+## 🆕 Co nowego w 4.1.1
+
+* **Lista treści:** naprawione stronicowanie i stopka listy treści przy więcej niż 50 dokumentach. Przełącznik jasnego i ciemnego motywu działa ponownie na tym ekranie.
+
 ## 🆕 Co nowego w 4.1.0
 
 * **Edytory:** TipTap, Quill i edytor kodu HTML na CodeMirror dołączają do TinyMCE. Domyślny edytor wybierasz w Ustawieniach → Treści, ustawiasz presety paska, wgrywasz obrazy przyciskiem, przez przeciąganie i wklejanie oraz włączasz pełny ekran.

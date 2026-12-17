@@ -77,6 +77,10 @@
 
 ---
 
+## 🆕 What's new in 4.1.1
+
+* **Content list:** fixed pagination and the page footer on the content list with more than 50 documents. The light/dark theme toggle works on that screen again.
+
 ## 🆕 What's new in 4.1.0
 
 * **Editors:** TipTap, Quill and a CodeMirror HTML editor join TinyMCE. Pick the default in Settings → Content, set toolbar presets, upload images by button, drag and drop or paste, and toggle fullscreen.
