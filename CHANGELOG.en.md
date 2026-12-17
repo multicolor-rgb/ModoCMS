@@ -15,7 +15,7 @@ All notable changes to Modo CMS. Format based on
 - **Document edit layout:** a button moves the settings sidebar below the editor or back to the side. The choice is remembered per account.
 - **Admin panel customisation:** per-account hidden sections, dashboard layout and widgets, navigation presets and groups, a horizontal menu with dropdowns and colour schemes (WordPress, Grav, Bludit).
 - **Panel theme:** fixed light and dark theme switching.
-- **Documentation:** the admin guide now covers every editor, its settings, the edit layout and panel customisation. The project site has new screenshots of the dashboard, editors and settings, plus the panel in vertical and horizontal layouts in four colour schemes.
+- **Documentation:** the admin guide now covers every editor, its settings, the edit layout and panel customisation. The project site has new screenshots of the dashboard, editors and settings, plus the panel in vertical and horizontal layouts in four colour schemes. Screenshots are available in Polish and English, and the gallery opens them in a lightbox.
 
 ### Changed
 

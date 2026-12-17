@@ -34,7 +34,7 @@ Każde konto może ustawić panel pod siebie:
 - **Ukryte sekcje** — administrator może ukryć wybrane sekcje dla konkretnego konta w **Użytkownicy**. Ukryte pozycje nie pojawiają się w menu.
 
 <figure class="doc-shot">
-  <img src="/assets/img/screenshots/admin-profile.webp" alt="Mój profil z ustawieniami wyglądu panelu i menu nawigacji" loading="lazy">
+  <img src="/assets/img/screenshots/admin-profile-pl.webp" alt="Mój profil z ustawieniami wyglądu panelu i menu nawigacji" loading="lazy">
   <figcaption>Mój profil: schemat kolorów, układ menu, presety i przypisanie pozycji do grup.</figcaption>
 </figure>
 
@@ -43,35 +43,35 @@ pasku bocznym i w poziomym menu u góry, w czterech schematach kolorów.
 
 <div class="doc-shots">
   <figure class="doc-shot">
-    <img src="/assets/img/screenshots/panel-vertical-default.webp" alt="Panel w pionie, schemat Domyślny" loading="lazy">
+    <img src="/assets/img/screenshots/panel-vertical-default-pl.webp" alt="Panel w pionie, schemat Domyślny" loading="lazy">
     <figcaption>Pionowy panel, schemat Domyślny.</figcaption>
   </figure>
   <figure class="doc-shot">
-    <img src="/assets/img/screenshots/panel-vertical-wordpress.webp" alt="Panel w pionie, schemat WordPress" loading="lazy">
+    <img src="/assets/img/screenshots/panel-vertical-wordpress-pl.webp" alt="Panel w pionie, schemat WordPress" loading="lazy">
     <figcaption>Pionowy panel, schemat WordPress.</figcaption>
   </figure>
   <figure class="doc-shot">
-    <img src="/assets/img/screenshots/panel-vertical-grav.webp" alt="Panel w pionie, schemat Grav CMS" loading="lazy">
+    <img src="/assets/img/screenshots/panel-vertical-grav-pl.webp" alt="Panel w pionie, schemat Grav CMS" loading="lazy">
     <figcaption>Pionowy panel, schemat Grav CMS.</figcaption>
   </figure>
   <figure class="doc-shot">
-    <img src="/assets/img/screenshots/panel-vertical-bludit.webp" alt="Panel w pionie, schemat Bludit" loading="lazy">
+    <img src="/assets/img/screenshots/panel-vertical-bludit-pl.webp" alt="Panel w pionie, schemat Bludit" loading="lazy">
     <figcaption>Pionowy panel, schemat Bludit.</figcaption>
   </figure>
   <figure class="doc-shot">
-    <img src="/assets/img/screenshots/panel-horizontal-default.webp" alt="Panel w poziomie, schemat Domyślny" loading="lazy">
+    <img src="/assets/img/screenshots/panel-horizontal-default-pl.webp" alt="Panel w poziomie, schemat Domyślny" loading="lazy">
     <figcaption>Poziomy panel, schemat Domyślny.</figcaption>
   </figure>
   <figure class="doc-shot">
-    <img src="/assets/img/screenshots/panel-horizontal-wordpress.webp" alt="Panel w poziomie, schemat WordPress" loading="lazy">
+    <img src="/assets/img/screenshots/panel-horizontal-wordpress-pl.webp" alt="Panel w poziomie, schemat WordPress" loading="lazy">
     <figcaption>Poziomy panel, schemat WordPress.</figcaption>
   </figure>
   <figure class="doc-shot">
-    <img src="/assets/img/screenshots/panel-horizontal-grav.webp" alt="Panel w poziomie, schemat Grav CMS" loading="lazy">
+    <img src="/assets/img/screenshots/panel-horizontal-grav-pl.webp" alt="Panel w poziomie, schemat Grav CMS" loading="lazy">
     <figcaption>Poziomy panel, schemat Grav CMS.</figcaption>
   </figure>
   <figure class="doc-shot">
-    <img src="/assets/img/screenshots/panel-horizontal-bludit.webp" alt="Panel w poziomie, schemat Bludit" loading="lazy">
+    <img src="/assets/img/screenshots/panel-horizontal-bludit-pl.webp" alt="Panel w poziomie, schemat Bludit" loading="lazy">
     <figcaption>Poziomy panel, schemat Bludit.</figcaption>
   </figure>
 </div>
@@ -105,12 +105,12 @@ kolumn, ukryć widżety, zmienić ich kolejność i ustawić pełną szerokość
 Ustawienia zapisują się od razu.
 
 <figure class="doc-shot">
-  <img src="/assets/img/screenshots/dashboard.webp" alt="Kokpit Modo CMS z oceną kondycji strony, statystykami i wykresem ruchu" loading="lazy">
+  <img src="/assets/img/screenshots/dashboard-pl.webp" alt="Kokpit Modo CMS z oceną kondycji strony, statystykami i wykresem ruchu" loading="lazy">
   <figcaption>Kokpit: kondycja strony, statystyki, ruch i ostatnio zmienione dokumenty.</figcaption>
 </figure>
 
 <figure class="doc-shot">
-  <img src="/assets/img/screenshots/dashboard-layout.webp" alt="Układ kokpitu: liczba kolumn, widżety i kolejność" loading="lazy">
+  <img src="/assets/img/screenshots/dashboard-layout-pl.webp" alt="Układ kokpitu: liczba kolumn, widżety i kolejność" loading="lazy">
   <figcaption>Układ kokpitu: liczba kolumn, ukrywanie widżetów, kolejność i pełna szerokość.</figcaption>
 </figure>
 
@@ -226,7 +226,7 @@ Presety paska wybierasz w tym samym miejscu. Pola niestandardowe typu TinyMCE
 zawsze używają TinyMCE.
 
 <figure class="doc-shot">
-  <img src="/assets/img/screenshots/editor-settings.webp" alt="Ustawienia systemowe, zakładka Treści: wybór silnika edytora i presetu paska" loading="lazy">
+  <img src="/assets/img/screenshots/editor-settings-pl.webp" alt="Ustawienia systemowe, zakładka Treści: wybór silnika edytora i presetu paska" loading="lazy">
   <figcaption>Ustawienia → Treści: silnik edytora i preset paska narzędzi.</figcaption>
 </figure>
 
@@ -235,17 +235,17 @@ Tailwind, Modo Grid lub własny CSS) oraz snippety przez shortcode
 `[snippet:nazwa]`.
 
 <figure class="doc-shot">
-  <img src="/assets/img/screenshots/editor-tiptap.webp" alt="Edycja strony w TipTap z paskiem narzędzi i panelem ustawień z boku" loading="lazy">
+  <img src="/assets/img/screenshots/editor-tiptap-pl.webp" alt="Edycja strony w TipTap z paskiem narzędzi i panelem ustawień z boku" loading="lazy">
   <figcaption>TipTap: pasek narzędzi, wgrywanie obrazów, pełny ekran i panel ustawień z boku.</figcaption>
 </figure>
 
 <figure class="doc-shot">
-  <img src="/assets/img/screenshots/editor-quill.webp" alt="Edycja strony w Quill z paskiem narzędzi" loading="lazy">
+  <img src="/assets/img/screenshots/editor-quill-pl.webp" alt="Edycja strony w Quill z paskiem narzędzi" loading="lazy">
   <figcaption>Quill: presety paska, wstawianie obrazów i pełny ekran.</figcaption>
 </figure>
 
 <figure class="doc-shot">
-  <img src="/assets/img/screenshots/editor-html.webp" alt="Edycja strony w edytorze kodu HTML opartym na CodeMirror" loading="lazy">
+  <img src="/assets/img/screenshots/editor-html-pl.webp" alt="Edycja strony w edytorze kodu HTML opartym na CodeMirror" loading="lazy">
   <figcaption>Kod HTML (CodeMirror): surowy HTML z numeracją linii.</figcaption>
 </figure>
 

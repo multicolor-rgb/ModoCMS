@@ -35,7 +35,7 @@ Each account can adjust the panel:
 - **Hidden sections** — an administrator can hide selected sections for one account in **Users**. Hidden items do not appear in the menu.
 
 <figure class="doc-shot">
-  <img src="/assets/img/screenshots/admin-profile.webp" alt="My Profile with panel appearance settings and navigation menu" loading="lazy">
+  <img src="/assets/img/screenshots/admin-profile-en.webp" alt="My Profile with panel appearance settings and navigation menu" loading="lazy">
   <figcaption>My Profile: colour scheme, menu layout, presets and item groups.</figcaption>
 </figure>
 
@@ -45,35 +45,35 @@ schemes.
 
 <div class="doc-shots">
   <figure class="doc-shot">
-    <img src="/assets/img/screenshots/panel-vertical-default.webp" alt="Vertical panel, Default scheme" loading="lazy">
+    <img src="/assets/img/screenshots/panel-vertical-default-en.webp" alt="Vertical panel, Default scheme" loading="lazy">
     <figcaption>Vertical panel, Default scheme.</figcaption>
   </figure>
   <figure class="doc-shot">
-    <img src="/assets/img/screenshots/panel-vertical-wordpress.webp" alt="Vertical panel, WordPress scheme" loading="lazy">
+    <img src="/assets/img/screenshots/panel-vertical-wordpress-en.webp" alt="Vertical panel, WordPress scheme" loading="lazy">
     <figcaption>Vertical panel, WordPress scheme.</figcaption>
   </figure>
   <figure class="doc-shot">
-    <img src="/assets/img/screenshots/panel-vertical-grav.webp" alt="Vertical panel, Grav CMS scheme" loading="lazy">
+    <img src="/assets/img/screenshots/panel-vertical-grav-en.webp" alt="Vertical panel, Grav CMS scheme" loading="lazy">
     <figcaption>Vertical panel, Grav CMS scheme.</figcaption>
   </figure>
   <figure class="doc-shot">
-    <img src="/assets/img/screenshots/panel-vertical-bludit.webp" alt="Vertical panel, Bludit scheme" loading="lazy">
+    <img src="/assets/img/screenshots/panel-vertical-bludit-en.webp" alt="Vertical panel, Bludit scheme" loading="lazy">
     <figcaption>Vertical panel, Bludit scheme.</figcaption>
   </figure>
   <figure class="doc-shot">
-    <img src="/assets/img/screenshots/panel-horizontal-default.webp" alt="Horizontal panel, Default scheme" loading="lazy">
+    <img src="/assets/img/screenshots/panel-horizontal-default-en.webp" alt="Horizontal panel, Default scheme" loading="lazy">
     <figcaption>Horizontal panel, Default scheme.</figcaption>
   </figure>
   <figure class="doc-shot">
-    <img src="/assets/img/screenshots/panel-horizontal-wordpress.webp" alt="Horizontal panel, WordPress scheme" loading="lazy">
+    <img src="/assets/img/screenshots/panel-horizontal-wordpress-en.webp" alt="Horizontal panel, WordPress scheme" loading="lazy">
     <figcaption>Horizontal panel, WordPress scheme.</figcaption>
   </figure>
   <figure class="doc-shot">
-    <img src="/assets/img/screenshots/panel-horizontal-grav.webp" alt="Horizontal panel, Grav CMS scheme" loading="lazy">
+    <img src="/assets/img/screenshots/panel-horizontal-grav-en.webp" alt="Horizontal panel, Grav CMS scheme" loading="lazy">
     <figcaption>Horizontal panel, Grav CMS scheme.</figcaption>
   </figure>
   <figure class="doc-shot">
-    <img src="/assets/img/screenshots/panel-horizontal-bludit.webp" alt="Horizontal panel, Bludit scheme" loading="lazy">
+    <img src="/assets/img/screenshots/panel-horizontal-bludit-en.webp" alt="Horizontal panel, Bludit scheme" loading="lazy">
     <figcaption>Horizontal panel, Bludit scheme.</figcaption>
   </figure>
 </div>
@@ -106,12 +106,12 @@ columns, hide widgets, change their order and set full width. Settings are
 saved immediately.
 
 <figure class="doc-shot">
-  <img src="/assets/img/screenshots/dashboard.webp" alt="Modo CMS dashboard with site health score, statistics and traffic chart" loading="lazy">
+  <img src="/assets/img/screenshots/dashboard-en.webp" alt="Modo CMS dashboard with site health score, statistics and traffic chart" loading="lazy">
   <figcaption>Dashboard: site health, statistics, traffic and recently updated documents.</figcaption>
 </figure>
 
 <figure class="doc-shot">
-  <img src="/assets/img/screenshots/dashboard-layout.webp" alt="Dashboard layout: number of columns, widgets and order" loading="lazy">
+  <img src="/assets/img/screenshots/dashboard-layout-en.webp" alt="Dashboard layout: number of columns, widgets and order" loading="lazy">
   <figcaption>Dashboard layout: columns, widget visibility, order and full width.</figcaption>
 </figure>
 
@@ -228,7 +228,7 @@ Toolbar presets are selected in the same place. Custom fields of type TinyMCE
 always use TinyMCE.
 
 <figure class="doc-shot">
-  <img src="/assets/img/screenshots/editor-settings.webp" alt="Settings, Content tab: editor engine and toolbar preset selection" loading="lazy">
+  <img src="/assets/img/screenshots/editor-settings-en.webp" alt="Settings, Content tab: editor engine and toolbar preset selection" loading="lazy">
   <figcaption>Settings → Content: editor engine and toolbar preset.</figcaption>
 </figure>
 
@@ -237,17 +237,17 @@ Tailwind, Modo Grid or custom CSS) and snippets via the `[snippet:name]`
 shortcode.
 
 <figure class="doc-shot">
-  <img src="/assets/img/screenshots/editor-tiptap.webp" alt="Editing a page in TipTap with a toolbar and side settings panel" loading="lazy">
+  <img src="/assets/img/screenshots/editor-tiptap-en.webp" alt="Editing a page in TipTap with a toolbar and side settings panel" loading="lazy">
   <figcaption>TipTap: toolbar, image upload, fullscreen and the settings panel on the side.</figcaption>
 </figure>
 
 <figure class="doc-shot">
-  <img src="/assets/img/screenshots/editor-quill.webp" alt="Editing a page in Quill with a toolbar" loading="lazy">
+  <img src="/assets/img/screenshots/editor-quill-en.webp" alt="Editing a page in Quill with a toolbar" loading="lazy">
   <figcaption>Quill: toolbar presets, image insertion and fullscreen.</figcaption>
 </figure>
 
 <figure class="doc-shot">
-  <img src="/assets/img/screenshots/editor-html.webp" alt="Editing a page in the HTML code editor based on CodeMirror" loading="lazy">
+  <img src="/assets/img/screenshots/editor-html-en.webp" alt="Editing a page in the HTML code editor based on CodeMirror" loading="lazy">
   <figcaption>HTML code (CodeMirror): raw HTML with line numbers.</figcaption>
 </figure>
 
