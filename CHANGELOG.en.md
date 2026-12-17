@@ -4,6 +4,16 @@ All notable changes to Modo CMS. Format based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning follows
 [Semantic Versioning](https://semver.org/).
 
+## [4.1.1] — 2026-12-17
+
+### Fixed
+
+- **Content list:** fixed pagination with more than 50 documents. A `$currentPage` variable name clash cut off the page footer, so the light/dark theme toggle did not work on this screen.
+
+### Documentation
+
+- The project site has screenshots in Polish and English, a gallery lightbox and screenshots of the panel in vertical and horizontal layouts in four colour schemes.
+
 ## [4.1.0] — 2026-12-17
 
 ### Added

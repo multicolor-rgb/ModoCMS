@@ -4,6 +4,16 @@ Wszystkie istotne zmiany w projekcie Modo CMS. Format oparty na
 [Keep a Changelog](https://keepachangelog.com/pl/1.1.0/), wersjonowanie zgodne
 z [Semantic Versioning](https://semver.org/lang/pl/).
 
+## [4.1.1] — 2026-12-17
+
+### Naprawione
+
+- **Lista treści:** naprawione stronicowanie przy więcej niż 50 dokumentach. Kolizja nazwy zmiennej `$currentPage` ucinała stopkę strony, więc przełącznik jasnego i ciemnego motywu nie działał na tym ekranie.
+
+### Dokumentacja
+
+- Strona projektu ma zrzuty ekranu po polsku i po angielsku, galerię z lightboxem oraz zrzuty panelu w pionie i w poziomie w czterech schematach kolorów.
+
 ## [4.1.0] — 2026-12-17
 
 ### Dodane
