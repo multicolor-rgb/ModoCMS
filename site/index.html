@@ -22,7 +22,7 @@
   <meta name="twitter:description" content="Lekki, szybki i modułowy CMS na PHP 8 i SQLite3. Zero CDN, pełna kontrola nad kodem.">
   <meta name="twitter:image" content="https://modocms.top/assets/img/og-image.jpg">
 
-  <link rel="stylesheet" href="/assets/css/style.css?v=3.9.0">
+  <link rel="stylesheet" href="/assets/css/style.css?v=4.1.0">
 
   <script type="application/ld+json">
   {
@@ -183,8 +183,8 @@
           </article>
           <article class="card" data-reveal data-delay="1">
             <div class="card__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h10M4 17h7"/></svg></div>
-            <h3 data-i18n="f2.title">Dwa edytory treści</h3>
-            <p data-i18n="f2.desc">Klasyczny edytor WYSIWYG (TinyMCE) z lokalnym bundlem — bez CDN i bez builda.</p>
+            <h3 data-i18n="f2.title">Cztery edytory treści</h3>
+            <p data-i18n="f2.desc">TinyMCE, TipTap, Quill i edytor kodu HTML (CodeMirror). Wybierasz edytor w Ustawieniach → Treści, ustawiasz presety paska, wgrywasz obrazy przyciskiem, przeciąganiem i wklejaniem oraz włączasz pełny ekran. Wszystko lokalnie, bez CDN.</p>
           </article>
           <article class="card" data-reveal data-delay="2">
             <div class="card__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7V5a2 2 0 0 1 2-2h2M20 7V5a2 2 0 0 0-2-2h-2M4 17v2a2 2 0 0 0 2 2h2M20 17v2a2 2 0 0 1-2 2h-2"/><rect x="8" y="9" width="8" height="6" rx="1"/></svg></div>
@@ -195,6 +195,34 @@
 
         <div class="section__more" data-reveal>
           <a class="btn btn--ghost" href="/features.html" data-i18n="highlights.more">Poznaj wszystkie funkcje</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= SCREENSHOTS ================= -->
+    <section class="section" id="screenshots" aria-labelledby="shotsTitle">
+      <div class="container">
+        <div class="section__head" data-reveal>
+          <span class="eyebrow" data-i18n="shots.eyebrow">Galeria</span>
+          <h2 id="shotsTitle" data-i18n="shots.title">Zobacz panel w akcji</h2>
+          <p data-i18n="shots.sub">Zrzuty ekranu kokpitu, edytorów i ustawień z wersji 4.1.0.</p>
+        </div>
+        <div class="shots shots--teaser">
+          <figure class="shot" data-reveal>
+            <a href="/assets/img/screenshots/dashboard.webp" target="_blank" rel="noopener"><img src="/assets/img/screenshots/dashboard.webp" alt="Kokpit Modo CMS" width="1920" height="1333" loading="lazy"></a>
+            <figcaption data-i18n="shots.dashboard">Kokpit z kondycją strony, statystykami i ruchem</figcaption>
+          </figure>
+          <figure class="shot" data-reveal data-delay="1">
+            <a href="/assets/img/screenshots/editor-tiptap.webp" target="_blank" rel="noopener"><img src="/assets/img/screenshots/editor-tiptap.webp" alt="Edytor TipTap" width="1920" height="1333" loading="lazy"></a>
+            <figcaption data-i18n="shots.tiptap">Edytor TipTap z paskiem narzędzi i panelem ustawień</figcaption>
+          </figure>
+          <figure class="shot" data-reveal data-delay="2">
+            <a href="/assets/img/screenshots/editor-settings.webp" target="_blank" rel="noopener"><img src="/assets/img/screenshots/editor-settings.webp" alt="Ustawienia edytora" width="1920" height="1333" loading="lazy"></a>
+            <figcaption data-i18n="shots.settings">Ustawienia → Treści: wybór edytora i presetu</figcaption>
+          </figure>
+        </div>
+        <div class="section__more" data-reveal>
+          <a class="btn btn--ghost" href="/features.html#screenshots" data-i18n="shots.more">Wszystkie zrzuty ekranu</a>
         </div>
       </div>
     </section>
@@ -314,6 +342,6 @@
     </div>
   </footer>
 
-  <script src="/assets/js/main.js?v=3.9.0" defer></script>
+  <script src="/assets/js/main.js?v=4.1.0" defer></script>
 </body>
 </html>

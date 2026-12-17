@@ -27,6 +27,9 @@ if (!Auth::check()) {
 if (!Auth::can('manage_media') && !Auth::can('manage_pages')) {
     mediaSaveError(403, 'forbidden');
 }
+if (!Auth::canAccessSection('media')) {
+    mediaSaveError(403, 'forbidden');
+}
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     header('Allow: POST');

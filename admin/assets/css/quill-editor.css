@@ -1,0 +1,163 @@
+/* Modo CMS — Quill 2 editor styles (admin panel, follows admin theme variables). */
+.modo-quill {
+    position: relative;
+    border: 1px solid var(--border-subtle, #cbd5e1);
+    border-radius: var(--radius-sm, 8px);
+    background: var(--bg-surface, #ffffff);
+    color: var(--text-main, #0f172a);
+}
+.modo-quill .ql-toolbar.ql-snow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px;
+    padding: 6px 8px;
+    border: none;
+    border-bottom: 1px solid var(--border-subtle, #cbd5e1);
+    border-radius: var(--radius-sm, 8px) var(--radius-sm, 8px) 0 0;
+    background: var(--bg-elevated, var(--bg-surface, #ffffff));
+    font-family: inherit;
+}
+.modo-quill .ql-toolbar.ql-snow .modo-quill-btn {
+    width: auto;
+    min-width: 28px;
+    height: 28px;
+    padding: 0 7px;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    color: var(--text-main, #0f172a);
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1;
+    cursor: pointer;
+}
+.modo-quill .ql-toolbar.ql-snow .modo-quill-btn:hover {
+    background: var(--bg-hover, rgba(148, 163, 184, 0.18));
+    color: var(--text-main, #0f172a);
+}
+.modo-quill .ql-toolbar.ql-snow .modo-quill-btn.ql-active {
+    background: var(--primary, #3b82f6);
+    color: #ffffff;
+}
+.modo-quill .modo-quill-sep {
+    width: 1px;
+    height: 18px;
+    margin: 0 4px;
+    background: var(--border-subtle, #cbd5e1);
+}
+.modo-quill .ql-toolbar.ql-snow .ql-stroke {
+    stroke: var(--text-main, #0f172a);
+}
+.modo-quill .ql-toolbar.ql-snow .ql-fill {
+    fill: var(--text-main, #0f172a);
+}
+.modo-quill .ql-toolbar.ql-snow .ql-picker {
+    color: var(--text-main, #0f172a);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+}
+.modo-quill .ql-toolbar.ql-snow .ql-picker-label {
+    color: var(--text-main, #0f172a);
+    border: 1px solid transparent;
+    border-radius: 6px;
+    padding: 0 6px;
+}
+.modo-quill .ql-toolbar.ql-snow .ql-picker-label:hover {
+    background: var(--bg-hover, rgba(148, 163, 184, 0.18));
+}
+.modo-quill .ql-toolbar.ql-snow .ql-picker.ql-expanded .ql-picker-label {
+    border-color: var(--border-subtle, #cbd5e1);
+    background: var(--bg-hover, rgba(148, 163, 184, 0.18));
+}
+.modo-quill .ql-toolbar.ql-snow .ql-picker-options {
+    background: var(--bg-surface, #ffffff);
+    border: 1px solid var(--border-subtle, #cbd5e1);
+    border-radius: 8px;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.18);
+    padding: 4px;
+}
+.modo-quill .ql-toolbar.ql-snow .ql-picker-item {
+    color: var(--text-main, #0f172a);
+    border-radius: 4px;
+}
+.modo-quill .ql-toolbar.ql-snow .ql-picker-item:hover,
+.modo-quill .ql-toolbar.ql-snow .ql-picker-item.ql-selected {
+    color: var(--primary, #3b82f6);
+}
+.modo-quill .ql-container.ql-snow {
+    border: none;
+    background: var(--bg-surface, #ffffff);
+    font-family: inherit;
+    font-size: 15px;
+}
+.modo-quill .ql-editor {
+    min-height: 420px;
+    padding: 16px 18px;
+    color: var(--text-main, #0f172a);
+    font-size: 15px;
+    line-height: 1.65;
+}
+.modo-quill .ql-editor.ql-blank::before {
+    color: var(--text-muted, #94a3b8);
+    font-style: normal;
+    left: 18px;
+    right: 18px;
+}
+.modo-quill .ql-editor h2 { font-size: 1.5em; font-weight: 700; margin: 0.8em 0 0.4em; }
+.modo-quill .ql-editor h3 { font-size: 1.25em; font-weight: 700; margin: 0.8em 0 0.4em; }
+.modo-quill .ql-editor h4 { font-size: 1.1em; font-weight: 600; margin: 0.8em 0 0.4em; }
+.modo-quill .ql-editor blockquote {
+    margin: 0.6em 0;
+    padding-left: 12px;
+    border-left: 3px solid var(--primary, #3b82f6);
+}
+.modo-quill .ql-editor pre.ql-syntax,
+.modo-quill .ql-editor pre {
+    margin: 0.6em 0;
+    padding: 12px 14px;
+    border-radius: 6px;
+    background: rgba(15, 23, 42, 0.08);
+    color: var(--text-main, #0f172a);
+    font-family: monospace;
+    font-size: 13px;
+    overflow-x: auto;
+}
+.modo-quill .ql-editor img {
+    max-width: 100%;
+    height: auto;
+    border-radius: 6px;
+}
+.modo-quill .ql-editor a {
+    color: var(--primary, #3b82f6);
+}
+.modo-quill .ql-editor.ql-blank::before {
+    pointer-events: none;
+}
+
+/* Fullscreen mode */
+body.modo-editor-fullscreen {
+    overflow: hidden;
+}
+.modo-quill.is-fullscreen {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    display: flex;
+    flex-direction: column;
+    border-radius: 0;
+    background: var(--bg-surface, #ffffff);
+}
+.modo-quill.is-fullscreen .ql-toolbar.ql-snow {
+    flex: 0 0 auto;
+    border-radius: 0;
+}
+.modo-quill.is-fullscreen .modo-quill-editor,
+.modo-quill.is-fullscreen .ql-container {
+    flex: 1 1 auto;
+    overflow-y: auto;
+}
+.modo-quill.is-fullscreen .ql-editor {
+    min-height: 100%;
+    box-sizing: border-box;
+}

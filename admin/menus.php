@@ -6,6 +6,7 @@ use Core\Database;
 use Core\Security;
 
 Auth::requireCapability('manage_settings');
+Auth::requireSection('navigation');
 
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     \Core\PageCache::purge();

@@ -10,6 +10,7 @@ use Core\Sitemap;
 use Core\ContentOrder;
 
 Auth::requireCapability('manage_pages');
+Auth::requireSection('content');
 
 $db = Database::getConnection();
 $currentType = $_GET['type'] ?? 'all';

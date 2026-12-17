@@ -8,6 +8,7 @@ use Core\I18n;
 use Core\Router;
 
 Auth::requireCapability('manage_settings');
+Auth::requireSection('languages');
 
 $db = Database::getConnection();
 $message = '';

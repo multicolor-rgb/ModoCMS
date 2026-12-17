@@ -7,6 +7,7 @@ use Core\Auth;
 use Core\Security;
 
 Auth::requireCapability('manage_settings');
+Auth::requireSection('security');
 
 $done = '';
 $error = '';

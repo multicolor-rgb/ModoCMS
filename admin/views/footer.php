@@ -50,6 +50,30 @@ use Core\Hooks;
             }).catch(() => null);
         };
 
+        const layoutBtn = document.getElementById('layout-toggle');
+        if (layoutBtn) {
+            layoutBtn.addEventListener('click', () => {
+                const current = document.body.classList.contains('admin-nav-horizontal') ? 'horizontal' : 'vertical';
+                const next = current === 'horizontal' ? 'vertical' : 'horizontal';
+                const body = new URLSearchParams();
+                body.set('layout', next);
+                body.set('csrf_token', window.MODO_CSRF || '');
+
+                fetch('layout.php', {
+                    method: 'POST',
+                    body,
+                    credentials: 'same-origin',
+                    headers: { 'X-Requested-With': 'XMLHttpRequest' }
+                }).then((res) => {
+                    if (res && res.ok) {
+                        document.body.classList.remove('admin-nav-' + current);
+                        document.body.classList.add('admin-nav-' + next);
+                        layoutBtn.setAttribute('data-layout', next);
+                    }
+                }).catch(() => {});
+            });
+        }
+
         if (toggleBtn) {
             updateThemeUI();
 

@@ -127,8 +127,8 @@ html.modo-admin-bar-collapsed #modo-admin-bar-expand { display: block; }
         $user = (string) ($_SESSION['user_name'] ?? 'Admin');
         $initial = strtoupper(substr($user, 0, 1));
         $currentPage = \ThemeState::$currentPage ?? null;
-        $canPages = Auth::can('manage_pages');
-        $canSettings = Auth::can('manage_settings');
+        $canPages = Auth::can('manage_pages') && Auth::canAccessSection('content');
+        $canSettings = Auth::can('manage_settings') && Auth::canAccessSection('customizer');
 
         $editUrl = '';
         if ($canPages && is_array($currentPage) && !empty($currentPage['id'])) {

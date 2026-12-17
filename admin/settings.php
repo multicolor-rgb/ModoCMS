@@ -17,6 +17,7 @@ use Core\Updater;
 use Core\ContentOrder;
 
 Auth::requireCapability('manage_settings');
+Auth::requireSection('settings');
 
 $db = Database::getConnection();
 $saved = false;
@@ -33,7 +34,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     // ---------------------------------------------------------------------
     // Domain migration tool (rendered as a separate form on this page)
     // ---------------------------------------------------------------------
-    if (($_POST['action'] ?? '') === 'domain_migration') {
+    if (($_POST['action'] ?? '') === 'save_dashboard_defaults') {
+        $dashboardDefaults = Auth::dashboardPrefsFromPost($_POST, Auth::defaultDashboardPrefs());
+        if (Auth::setDashboardDefaults($dashboardDefaults)) {
+            \Core\Audit::log('settings.dashboard_defaults', 'admin:' . Auth::id(), ['columns' => $dashboardDefaults['columns']]);
+            $saved = true;
+        }
+    } elseif (($_POST['action'] ?? '') === 'domain_migration') {
         $oldDomain = trim($_POST['old_domain'] ?? '');
         $newDomain = trim($_POST['new_domain'] ?? '');
         $includeWww = isset($_POST['include_www']);
@@ -244,8 +251,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'site_favicon'           => trim($_POST['site_favicon'] ?? ''),
             'og_default_image'       => trim($_POST['og_default_image'] ?? ''),
             'og_site_name'           => trim($_POST['og_site_name'] ?? ''),
+            'editor_engine'          => in_array($_POST['editor_engine'] ?? '', Auth::editorEngineNames(), true) ? $_POST['editor_engine'] : 'tinymce',
             'tinymce_preset'         => trim($_POST['tinymce_preset'] ?? 'standard'),
             'tinymce_custom_toolbar' => trim($_POST['tinymce_custom_toolbar'] ?? ''),
+            'tiptap_preset'          => in_array($_POST['tiptap_preset'] ?? '', ['basic', 'standard'], true) ? $_POST['tiptap_preset'] : 'standard',
+            'quill_preset'           => in_array($_POST['quill_preset'] ?? '', ['basic', 'standard', 'advanced', 'custom'], true) ? $_POST['quill_preset'] : 'standard',
+            'quill_custom_toolbar'   => trim($_POST['quill_custom_toolbar'] ?? ''),
             'css_grid'               => (\Core\CssFramework::get(trim($_POST['css_grid'] ?? 'none')) !== null) ? trim($_POST['css_grid'] ?? 'none') : 'none',
             'css_grid_inject_frontend' => isset($_POST['css_grid_inject_frontend']) ? '1' : '0',
             'css_grid_inject_editor'   => isset($_POST['css_grid_inject_editor']) ? '1' : '0',
@@ -728,12 +739,31 @@ require_once __DIR__ . '/views/header.php';
             </h3>
 
             <?php
+                $engineOption = (string)Router::getOption('editor_engine', 'tinymce');
+                $currentEngine = in_array($engineOption, Auth::editorEngineNames(), true) ? $engineOption : 'tinymce';
+                $currentTiptap = Router::getOption('tiptap_preset', 'standard');
+                $currentQuill = Router::getOption('quill_preset', 'standard');
+                $currentQuillCustom = Router::getOption('quill_custom_toolbar', '');
                 $currentPreset = Router::getOption('tinymce_preset', 'standard');
                 $currentCustom = Router::getOption('tinymce_custom_toolbar', '');
             ?>
 
             <div class="form-group">
-                <label class="form-label" for="tinymce_preset"><?= _e('Toolbar Preset') ?></label>
+                <label class="form-label" for="editor_engine"><?= _e('Editor Engine') ?></label>
+                <select class="form-control" name="editor_engine" id="editor_engine">
+                    <option value="tinymce" <?= $currentEngine === 'tinymce' ? 'selected' : '' ?>>TinyMCE (WYSIWYG)</option>
+                    <option value="tiptap" <?= $currentEngine === 'tiptap' ? 'selected' : '' ?>>TipTap (WYSIWYG)</option>
+                    <option value="quill" <?= $currentEngine === 'quill' ? 'selected' : '' ?>>Quill (WYSIWYG)</option>
+                    <option value="html" <?= $currentEngine === 'html' ? 'selected' : '' ?>><?= _e('HTML code (CodeMirror)') ?></option>
+                </select>
+                <small style="font-size: 11px; color: var(--text-muted); display: block; margin-top: 4px; line-height: 1.4;">
+                    <?= _e('All editors work on HTML, so switching never converts existing content. Custom fields of type TinyMCE always use TinyMCE.') ?>
+                </small>
+            </div>
+
+            <div id="tinymce-settings" style="<?= $currentEngine === 'tinymce' ? '' : 'display: none;' ?>">
+            <div class="form-group">
+                <label class="form-label" for="tinymce_preset"><?= _e('TinyMCE Toolbar Preset') ?></label>
                 <select class="form-control" name="tinymce_preset" id="tinymce_preset">
                     <option value="basic" <?= $currentPreset === 'basic' ? 'selected' : '' ?>>
                         <?= _e('Basic (Headings, bold, italic, lists, link)') ?>
@@ -756,6 +786,49 @@ require_once __DIR__ . '/views/header.php';
                 <small style="font-size: 11px; color: var(--text-muted); display: block; margin-top: 4px; line-height: 1.4;">
                     <?= _e('Use pipe (|) to group items. Available tokens: undo, redo, blocks, bold, italic, underline, strikethrough, alignleft, aligncenter, alignright, alignjustify, bullist, numlist, outdent, indent, link, image, mediamanager, table, forecolor, backcolor, removeformat, code, fullscreen.') ?>
                 </small>
+            </div>
+            </div>
+
+            <div id="tiptap-settings" style="<?= $currentEngine === 'tiptap' ? '' : 'display: none;' ?>">
+                <div class="form-group">
+                    <label class="form-label" for="tiptap_preset"><?= _e('TipTap Toolbar Preset') ?></label>
+                    <select class="form-control" name="tiptap_preset" id="tiptap_preset">
+                        <option value="basic" <?= $currentTiptap === 'basic' ? 'selected' : '' ?>><?= _e('Basic (undo, headings, bold, italic, underline, lists, link, image)') ?></option>
+                        <option value="standard" <?= $currentTiptap !== 'basic' ? 'selected' : '' ?>><?= _e('Advanced (adds strikethrough, alignment, quotes, code block, table, horizontal rule)') ?></option>
+                    </select>
+                    <small style="font-size: 11px; color: var(--text-muted); display: block; margin-top: 4px; line-height: 1.4;">
+                        <?= _e('TipTap has no free toolbar builder: pick one of the two presets. Use TinyMCE if you need a custom toolbar string or the grid editor buttons.') ?>
+                    </small>
+                </div>
+            </div>
+
+            <div id="quill-settings" style="<?= $currentEngine === 'quill' ? '' : 'display: none;' ?>">
+                <div class="form-group">
+                    <label class="form-label" for="quill_preset"><?= _e('Quill Toolbar Preset') ?></label>
+                    <select class="form-control" name="quill_preset" id="quill_preset">
+                        <option value="basic" <?= $currentQuill === 'basic' ? 'selected' : '' ?>><?= _e('Basic (headings, bold, italic, underline, lists, link, image)') ?></option>
+                        <option value="standard" <?= $currentQuill === 'standard' ? 'selected' : '' ?>><?= _e('Standard (adds strikethrough, alignment, quote, code block, media)') ?></option>
+                        <option value="advanced" <?= $currentQuill === 'advanced' ? 'selected' : '' ?>><?= _e('Advanced (adds colors, sub/superscript, indent, quote, code block, media)') ?></option>
+                        <option value="custom" <?= $currentQuill === 'custom' ? 'selected' : '' ?>><?= _e('Custom Toolbar Configuration') ?></option>
+                    </select>
+                    <small style="font-size: 11px; color: var(--text-muted); display: block; margin-top: 4px; line-height: 1.4;">
+                        <?= _e('Quill has no table or fullscreen button in the core build. Use TinyMCE if you need them.') ?>
+                    </small>
+                </div>
+
+                <div class="form-group" id="quill-custom-toolbar-group" style="<?= $currentQuill === 'custom' ? '' : 'display: none;' ?>">
+                    <label class="form-label" for="quill_custom_toolbar"><?= _e('Custom Toolbar String') ?></label>
+                    <textarea class="form-control" id="quill_custom_toolbar" name="quill_custom_toolbar" rows="3" placeholder="undo redo | blocks | bold italic underline | alignleft aligncenter alignright | bullist numlist | link image | removeformat"><?= Security::sanitize($currentQuillCustom) ?></textarea>
+                    <small style="font-size: 11px; color: var(--text-muted); display: block; margin-top: 4px; line-height: 1.4;">
+                        <?= _e('Use pipe (|) to group items. Available tokens: undo, redo, blocks, bold, italic, underline, strikethrough, alignleft, aligncenter, alignright, alignjustify, bullist, numlist, outdent, indent, link, image, upload, mediamanager, forecolor, backcolor, removeformat, code, blockquote, subscript, superscript, fullscreen.') ?>
+                    </small>
+                </div>
+            </div>
+
+            <div id="html-editor-settings" style="<?= $currentEngine === 'html' ? '' : 'display: none;' ?>">
+                <p style="font-size: 12px; color: var(--text-muted); line-height: 1.5; margin: 0;">
+                    <?= _e('The HTML code editor shows the raw content in CodeMirror. It has no toolbar settings.') ?>
+                </p>
             </div>
         </div>
 
@@ -1347,6 +1420,28 @@ require_once __DIR__ . '/views/header.php';
     <input type="file" id="settings-file-picker" accept="image/*" style="display: none;">
 </form>
 
+    <!-- Dashboard defaults for new accounts -->
+    <div class="card settings-panel" data-tab="general" style="margin-top: 24px;">
+        <h3 style="font-size: 15px; font-weight: 700; margin-bottom: 16px; border-bottom: 1px solid var(--border-subtle); padding-bottom: 10px; color: var(--text-main);">
+            <?= _e('New user dashboard defaults') ?>
+        </h3>
+        <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 14px;">
+            <?= _e('Choose the start layout for new accounts. Each user can change it on their dashboard and in their profile.') ?>
+        </p>
+        <?php
+        $dashFormPrefs = Auth::defaultDashboardPrefs();
+        $dashFormWidgets = Auth::dashboardWidgets();
+        $dashFormId = 'settings-dashboard-defaults';
+        $dashAjax = false;
+        $dashFormAction = 'save_dashboard_defaults';
+        $dashFormTarget = 'settings.php?tab=general';
+        $dashShowReset = false;
+        $dashSubmitLabel = __('Save dashboard defaults');
+        $dashShowStatus = false;
+        require __DIR__ . '/views/dashboard-widgets-form.php';
+        ?>
+    </div>
+
 <!-- ===================== Cache & Redirects Management ===================== -->
 <?php
     $cacheStats = class_exists(\Core\PageCache::class) ? \Core\PageCache::stats() : ['count' => 0, 'bytes' => 0];
@@ -1599,6 +1694,35 @@ if (presetSelect && customToolbarGroup) {
     });
 }
 
+const quillPresetSelect = document.getElementById('quill_preset');
+const quillCustomToolbarGroup = document.getElementById('quill-custom-toolbar-group');
+if (quillPresetSelect && quillCustomToolbarGroup) {
+    const syncQuillToolbar = () => {
+        quillCustomToolbarGroup.style.display = quillPresetSelect.value === 'custom' ? 'block' : 'none';
+    };
+    quillPresetSelect.addEventListener('change', syncQuillToolbar);
+    syncQuillToolbar();
+}
+
+const engineSelect = document.getElementById('editor_engine');
+if (engineSelect) {
+    const enginePanels = {
+        tinymce: document.getElementById('tinymce-settings'),
+        tiptap: document.getElementById('tiptap-settings'),
+        quill: document.getElementById('quill-settings'),
+        html: document.getElementById('html-editor-settings')
+    };
+    const syncEnginePanels = () => {
+        Object.keys(enginePanels).forEach((key) => {
+            if (enginePanels[key]) {
+                enginePanels[key].style.display = engineSelect.value === key ? '' : 'none';
+            }
+        });
+    };
+    engineSelect.addEventListener('change', syncEnginePanels);
+    syncEnginePanels();
+}
+
 function triggerUpload(fieldId, previewImgId, placeholderId) {
     currentTargetField = document.getElementById(fieldId);
     currentPreviewImg = document.getElementById(previewImgId);
@@ -1761,4 +1885,5 @@ filePicker.addEventListener('change', () => {
 </script>
 </div><!-- /settings-wrap -->
 
+<script src="assets/js/dashboard-layout.js?v=<?= (int) @filemtime(__DIR__ . '/assets/js/dashboard-layout.js') ?>"></script>
 <?php require_once __DIR__ . '/views/footer.php'; ?>

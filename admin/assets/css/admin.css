@@ -1974,7 +1974,8 @@ tr.is-order-dragging {
         gap: 12px;
     }
 
-    .dashboard-layout .card {
+    .dashboard-layout .card,
+    .dashboard-widget .card {
         padding: 18px;
     }
 
@@ -2016,7 +2017,8 @@ tr.is-order-dragging {
 }
 
 @media (max-width: 420px) {
-    .dashboard-layout .card {
+    .dashboard-layout .card,
+    .dashboard-widget .card {
         padding: 16px;
     }
 }
@@ -2029,4 +2031,548 @@ tr.is-order-dragging {
     .dashboard-recent-table .col-status {
         display: none;
     }
+}
+
+/* ==========================================================================
+   Navigation grouping (flat list in the vertical sidebar, dropdowns in the
+   horizontal top bar, flat list again inside the mobile drawer).
+   ========================================================================== */
+.nav-dropdown {
+    display: block;
+}
+
+.nav-dropdown-toggle,
+.nav-caret {
+    display: none;
+}
+
+.nav-dropdown-menu {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+/* ==========================================================================
+   Horizontal admin navigation (per-user menu layout preference)
+   body.admin-nav-horizontal turns the sidebar into a top bar on desktop.
+   On phones (<= 900px) it falls back to the standard slide-out drawer.
+   ========================================================================== */
+body.admin-nav-horizontal {
+    flex-direction: column;
+}
+
+@media (min-width: 901px) {
+    body.admin-nav-horizontal #admin-sidebar,
+    body.admin-nav-horizontal #admin-sidebar.collapsed {
+        width: 100%;
+        height: auto;
+        min-height: 56px;
+        flex-direction: row;
+        align-items: center;
+        position: sticky;
+        top: 0;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        transition: none;
+        z-index: 100;
+    }
+
+    body.admin-nav-horizontal #admin-sidebar .sidebar-header,
+    body.admin-nav-horizontal #admin-sidebar.collapsed .sidebar-header {
+        height: 56px;
+        border-bottom: none;
+        padding: 0 16px;
+        justify-content: flex-start;
+        flex-shrink: 0;
+    }
+
+    body.admin-nav-horizontal #admin-sidebar .brand-name,
+    body.admin-nav-horizontal #admin-sidebar.collapsed .brand-name {
+        display: inline;
+    }
+
+    body.admin-nav-horizontal #admin-sidebar .sidebar-nav {
+        flex-direction: row;
+        flex-wrap: wrap;
+        align-items: center;
+        align-content: center;
+        flex-grow: 1;
+        padding: 8px 12px;
+        gap: 4px;
+        overflow: visible;
+        scrollbar-gutter: auto;
+    }
+
+    body.admin-nav-horizontal #admin-sidebar .nav-section-title,
+    body.admin-nav-horizontal #admin-sidebar .sidebar-footer {
+        display: none;
+    }
+
+    body.admin-nav-horizontal.nav-align-right #admin-sidebar .sidebar-nav {
+        justify-content: flex-end;
+    }
+
+    body.admin-nav-horizontal #admin-sidebar .nav-link,
+    body.admin-nav-horizontal #admin-sidebar.collapsed .nav-link {
+        white-space: nowrap;
+        flex-shrink: 0;
+        padding: 8px 12px;
+        gap: 8px;
+        justify-content: flex-start;
+    }
+
+    body.admin-nav-horizontal #admin-sidebar .nav-icon,
+    body.admin-nav-horizontal #admin-sidebar.collapsed .nav-icon {
+        margin: 0;
+        width: 18px;
+        height: 18px;
+    }
+
+    body.admin-nav-horizontal #admin-sidebar .nav-text {
+        display: inline;
+    }
+
+    /* Dropdown groups */
+    body.admin-nav-horizontal .nav-dropdown {
+        position: relative;
+    }
+
+    body.admin-nav-horizontal .nav-dropdown-toggle {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 12px;
+        border: none;
+        border-radius: var(--radius-sm);
+        background: transparent;
+        color: var(--text-sidebar);
+        font: inherit;
+        font-weight: 500;
+        line-height: inherit;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: background-color 0.15s ease-in-out, color 0.15s ease-in-out;
+    }
+
+    body.admin-nav-horizontal .nav-dropdown-toggle:hover,
+    body.admin-nav-horizontal .nav-dropdown.open .nav-dropdown-toggle {
+        background-color: var(--bg-sidebar-hover);
+        color: var(--text-sidebar-bright);
+    }
+
+    body.admin-nav-horizontal .nav-dropdown-toggle.active {
+        background-color: var(--primary);
+        color: #ffffff;
+    }
+
+    body.admin-nav-horizontal .nav-caret {
+        display: inline-block;
+        width: 14px;
+        height: 14px;
+        opacity: 0.7;
+        transition: transform 0.15s ease-in-out;
+    }
+
+    body.admin-nav-horizontal .nav-dropdown.open .nav-caret {
+        transform: rotate(180deg);
+    }
+
+    body.admin-nav-horizontal .nav-dropdown-menu {
+        display: none;
+        position: absolute;
+        top: calc(100% + 8px);
+        left: 0;
+        min-width: 230px;
+        padding: 6px;
+        background-color: var(--bg-sidebar);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 10px;
+        box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
+        z-index: 300;
+    }
+
+    body.admin-nav-horizontal .nav-dropdown.open .nav-dropdown-menu {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+    }
+
+    body.admin-nav-horizontal .nav-dropdown-menu .nav-link {
+        padding: 9px 10px;
+        width: 100%;
+        box-sizing: border-box;
+    }
+
+    body.admin-nav-horizontal .nav-dropdown-menu .nav-section-title {
+        display: none;
+    }
+
+    body.admin-nav-horizontal #topbar {
+        position: static;
+    }
+}
+
+/* ==========================================================================
+   Customizable dashboard (per-user widget grid and order)
+   ========================================================================== */
+.dashboard-grid {
+    display: grid;
+    grid-template-columns: repeat(var(--dash-cols, 2), minmax(0, 1fr));
+    gap: 24px;
+    align-items: start;
+    width: 100%;
+    margin-bottom: 24px;
+}
+
+.dashboard-grid > * {
+    min-width: 0;
+}
+
+.dashboard-widget > .card {
+    margin-bottom: 0;
+}
+
+.dashboard-customize {
+    margin-bottom: 22px;
+}
+
+.dashboard-customize-summary {
+    cursor: pointer;
+    list-style: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.dashboard-customize-summary::-webkit-details-marker {
+    display: none;
+}
+
+.dashboard-customize-summary::after {
+    content: "+";
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--text-muted);
+    flex-shrink: 0;
+}
+
+.dashboard-customize[open] .dashboard-customize-summary::after {
+    content: "\2212";
+}
+
+.dash-widget-list {
+    list-style: none;
+    margin: 8px 0 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-width: 560px;
+}
+
+.dash-widget-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 12px;
+    background: var(--bg-main);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-sm);
+}
+
+.dash-widget-row.dragging {
+    opacity: 0.5;
+}
+
+.dash-widget-handle {
+    cursor: grab;
+    color: var(--text-muted);
+    user-select: none;
+    letter-spacing: -2px;
+    flex-shrink: 0;
+}
+
+.dash-widget-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-grow: 1;
+    cursor: pointer;
+    font-size: 13px;
+    color: var(--text-main);
+}
+
+.dash-widget-label input {
+    flex-shrink: 0;
+}
+
+.dash-widget-actions {
+    display: flex;
+    gap: 4px;
+    flex-shrink: 0;
+}
+
+.dash-widget-actions .btn {
+    padding: 2px 8px;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+@media (max-width: 1100px) {
+    .dashboard-grid.dash-cols-2,
+    .dashboard-grid.dash-cols-3,
+    .dashboard-grid.dash-cols-4 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .dashboard-grid.dash-cols-1 {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 560px) {
+    .dashboard-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+.dashboard-widget.is-hidden {
+    display: none;
+}
+
+.dashboard-widget.is-full {
+    grid-column: 1 / -1;
+}
+
+.dash-widget-full {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--text-muted);
+    cursor: pointer;
+    flex-shrink: 0;
+    white-space: nowrap;
+}
+
+.dash-widget-toolbar {
+    display: none;
+}
+
+body.dash-edit-mode .dashboard-widget {
+    position: relative;
+}
+
+body.dash-edit-mode .dash-widget-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding: 8px 12px;
+    margin-bottom: 8px;
+    background: var(--bg-surface, var(--bg-secondary, #1e293b));
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-sm);
+}
+
+body.dash-edit-mode .dash-widget-toolbar-name {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text-main);
+}
+
+body.dash-edit-mode .dash-widget-toolbar-actions {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+body.dash-edit-mode .dash-widget-toolbar-actions .btn {
+    padding: 3px 9px;
+    font-size: 12px;
+}
+
+body.dash-edit-mode .dashboard-widget.is-hidden {
+    display: block;
+    opacity: 0.55;
+    outline: 2px dashed var(--border-subtle);
+    outline-offset: 4px;
+    border-radius: 8px;
+}
+
+body.dash-edit-mode .dashboard-widget > :not(.dash-widget-toolbar) {
+    pointer-events: none;
+}
+
+body.dash-edit-mode #dash-empty-msg {
+    display: none !important;
+}
+
+.dashboard-widget .when-hidden {
+    display: none;
+}
+
+.dashboard-widget.is-hidden .when-visible {
+    display: none;
+}
+
+.dashboard-widget.is-hidden .when-hidden {
+    display: inline;
+}
+
+.dash-toast {
+    position: fixed;
+    right: 20px;
+    bottom: 20px;
+    z-index: 9999;
+    background: var(--bg-surface, #1e293b);
+    color: var(--text-main);
+    border: 1px solid var(--border-subtle);
+    border-left: 4px solid var(--success, #10b981);
+    border-radius: var(--radius-sm, 8px);
+    padding: 10px 16px;
+    font-size: 13px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+}
+
+.dashboard-customize[hidden] {
+    display: none;
+}
+
+/* ==========================================================================
+   Admin colour schemes (per-user preference)
+   Inspired by the admin palettes of WordPress, Grav CMS and Bludit.
+   Each scheme works with both the light and dark colour modes.
+   ========================================================================== */
+
+/* WordPress-style palette */
+body.admin-scheme-wordpress {
+    --primary: #2271b1;
+    --primary-hover: #135e96;
+    --primary-subtle: #e5f0f7;
+    --bg-main: #f0f0f1;
+    --bg-surface: #ffffff;
+    --bg-sidebar: #1d2327;
+    --bg-sidebar-hover: #2c3338;
+    --border-subtle: #dcdcde;
+    --border-strong: #c3c4c7;
+    --border-card: #dcdcde;
+    --text-main: #1d2327;
+    --text-muted: #646970;
+    --text-sidebar: #a7aaad;
+    --text-sidebar-bright: #ffffff;
+    --input-border: #c3c4c7;
+    --table-header-bg: #f6f7f7;
+    --table-row-hover: #f6f7f7;
+    --sidebar-scrollbar-thumb: rgba(167, 170, 173, 0.4);
+    --sidebar-scrollbar-thumb-hover: rgba(167, 170, 173, 0.75);
+}
+
+html[data-theme="dark"] body.admin-scheme-wordpress {
+    --primary: #72aee6;
+    --primary-hover: #93c5f0;
+    --primary-subtle: #1d2c3a;
+    --bg-main: #101517;
+    --bg-surface: #1d2327;
+    --bg-sidebar: #0c0f11;
+    --bg-sidebar-hover: #2c3338;
+    --border-subtle: #2c3338;
+    --border-strong: #3c434a;
+    --border-card: #2c3338;
+    --text-main: #f0f0f1;
+    --text-muted: #a7aaad;
+    --text-sidebar: #a7aaad;
+    --text-sidebar-bright: #ffffff;
+    --input-bg: #101517;
+    --input-border: #3c434a;
+    --table-header-bg: #161b1e;
+    --table-row-hover: #2c3338;
+}
+
+/* Grav CMS-style palette */
+body.admin-scheme-grav {
+    --primary: #0ea5e9;
+    --primary-hover: #0284c7;
+    --primary-subtle: #e0f2fe;
+    --bg-main: #f4f6f9;
+    --bg-surface: #ffffff;
+    --bg-sidebar: #1a2634;
+    --bg-sidebar-hover: #26374a;
+    --border-subtle: #dbe3ec;
+    --border-strong: #c2cedb;
+    --border-card: #dbe3ec;
+    --text-main: #1f2937;
+    --text-muted: #64748b;
+    --text-sidebar: #9fb3c8;
+    --text-sidebar-bright: #ffffff;
+    --input-border: #c2cedb;
+    --table-header-bg: #f1f5f9;
+    --table-row-hover: #f5f8fb;
+    --sidebar-scrollbar-thumb: rgba(159, 179, 200, 0.4);
+    --sidebar-scrollbar-thumb-hover: rgba(159, 179, 200, 0.75);
+}
+
+html[data-theme="dark"] body.admin-scheme-grav {
+    --primary: #38bdf8;
+    --primary-hover: #7dd3fc;
+    --primary-subtle: #0c2a3a;
+    --bg-main: #0f1720;
+    --bg-surface: #16222e;
+    --bg-sidebar: #0b1219;
+    --bg-sidebar-hover: #1c2c3d;
+    --border-subtle: #243447;
+    --border-strong: #33475e;
+    --border-card: #243447;
+    --text-main: #e2e8f0;
+    --text-muted: #94a3b8;
+    --text-sidebar: #9fb3c8;
+    --text-sidebar-bright: #ffffff;
+    --input-bg: #0f1720;
+    --input-border: #33475e;
+    --table-header-bg: #121d27;
+    --table-row-hover: #1c2c3d;
+}
+
+/* Bludit-style palette */
+body.admin-scheme-bludit {
+    --primary: #2f7bf6;
+    --primary-hover: #1f5fd0;
+    --primary-subtle: #e8f0fe;
+    --bg-main: #f5f6f8;
+    --bg-surface: #ffffff;
+    --bg-sidebar: #23272b;
+    --bg-sidebar-hover: #343a40;
+    --border-subtle: #e3e6ea;
+    --border-strong: #ced4da;
+    --border-card: #e3e6ea;
+    --text-main: #1f2328;
+    --text-muted: #6c757d;
+    --text-sidebar: #adb5bd;
+    --text-sidebar-bright: #ffffff;
+    --input-border: #ced4da;
+    --table-header-bg: #f1f3f5;
+    --table-row-hover: #f8f9fa;
+    --sidebar-scrollbar-thumb: rgba(173, 181, 189, 0.4);
+    --sidebar-scrollbar-thumb-hover: rgba(173, 181, 189, 0.75);
+}
+
+html[data-theme="dark"] body.admin-scheme-bludit {
+    --primary: #5c9bff;
+    --primary-hover: #8ab8ff;
+    --primary-subtle: #172a44;
+    --bg-main: #121417;
+    --bg-surface: #1b1f23;
+    --bg-sidebar: #0e1012;
+    --bg-sidebar-hover: #252b31;
+    --border-subtle: #2e353d;
+    --border-strong: #414b55;
+    --border-card: #2e353d;
+    --text-main: #e9ecef;
+    --text-muted: #adb5bd;
+    --text-sidebar: #adb5bd;
+    --text-sidebar-bright: #ffffff;
+    --input-bg: #121417;
+    --input-border: #414b55;
+    --table-header-bg: #15181b;
+    --table-row-hover: #252b31;
 }

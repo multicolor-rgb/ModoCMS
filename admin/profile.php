@@ -15,6 +15,9 @@ $db = Database::getConnection();
 $user = Auth::user();
 $msg = '';
 $err = '';
+if (isset($_GET['nav_saved'])) {
+    $msg = __('Navigation saved.');
+}
 
 /**
  * Re-authentication for sensitive account changes: the current password or a
@@ -67,6 +70,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && (!isset($_POST['action']) || $_POST
     $adminLang = trim($_POST['admin_lang'] ?? 'en');
     $adminTheme = trim((string)($_POST['admin_theme'] ?? 'auto'));
     $adminTheme = in_array($adminTheme, ['auto', 'light', 'dark'], true) ? $adminTheme : 'auto';
+    $adminNavLayout = trim((string)($_POST['admin_nav_layout'] ?? 'vertical'));
+    $adminNavLayout = in_array($adminNavLayout, ['vertical', 'horizontal'], true) ? $adminNavLayout : 'vertical';
+    $adminColorScheme = trim((string)($_POST['admin_color_scheme'] ?? 'default'));
+    $adminColorScheme = in_array($adminColorScheme, ['default', 'wordpress', 'grav', 'bludit'], true) ? $adminColorScheme : 'default';
     $newPass = $_POST['new_password'] ?? '';
     $confirmPass = $_POST['confirm_password'] ?? '';
     $emailChanged = strcasecmp($email, (string) ($user['email'] ?? '')) !== 0;
@@ -76,10 +83,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && (!isset($_POST['action']) || $_POST
         $err = __('Confirm your current password or authentication code to continue.');
     } elseif (filter_var($email, FILTER_VALIDATE_EMAIL)) {
         try {
-            $stmt = $db->prepare("UPDATE users SET email = :e, admin_lang = :l, admin_theme = :theme WHERE id = :id");
-            $stmt->execute([':e' => $email, ':l' => $adminLang, ':theme' => $adminTheme, ':id' => Auth::id()]);
+            $stmt = $db->prepare("UPDATE users SET email = :e, admin_lang = :l, admin_theme = :theme, admin_nav_layout = :layout, admin_color_scheme = :scheme WHERE id = :id");
+            $stmt->execute([':e' => $email, ':l' => $adminLang, ':theme' => $adminTheme, ':layout' => $adminNavLayout, ':scheme' => $adminColorScheme, ':id' => Auth::id()]);
             $_SESSION['user_email'] = $email;
             $_SESSION['user_admin_theme'] = $adminTheme;
+            $_SESSION['user_admin_nav_layout'] = $adminNavLayout;
+            $_SESSION['user_admin_color_scheme'] = $adminColorScheme;
             if ($adminTheme === 'auto') {
                 $_SESSION['admin_theme_reset'] = 1;
             }
@@ -243,6 +252,25 @@ require_once __DIR__ . '/views/header.php';
                 </select>
             </div>
 
+            <div class="form-group">
+                <label class="form-label" for="admin_color_scheme"><?= _e('Panel Color Scheme') ?></label>
+                <select class="form-control" name="admin_color_scheme" id="admin_color_scheme">
+                    <?php $currentScheme = $user['admin_color_scheme'] ?? 'default'; ?>
+                    <option value="default" <?= $currentScheme === 'default' ? 'selected' : '' ?>><?= _e('Default') ?></option>
+                    <option value="wordpress" <?= $currentScheme === 'wordpress' ? 'selected' : '' ?>><?= _e('WordPress') ?></option>
+                    <option value="grav" <?= $currentScheme === 'grav' ? 'selected' : '' ?>><?= _e('Grav CMS') ?></option>
+                    <option value="bludit" <?= $currentScheme === 'bludit' ? 'selected' : '' ?>><?= _e('Bludit') ?></option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="admin_nav_layout"><?= _e('Admin Menu Layout') ?></label>
+                <select class="form-control" name="admin_nav_layout" id="admin_nav_layout">
+                    <option value="vertical" <?= ($user['admin_nav_layout'] ?? 'vertical') === 'vertical' ? 'selected' : '' ?>><?= _e('Vertical (sidebar)') ?></option>
+                    <option value="horizontal" <?= ($user['admin_nav_layout'] ?? 'vertical') === 'horizontal' ? 'selected' : '' ?>><?= _e('Horizontal (top bar)') ?></option>
+                </select>
+            </div>
+
             <div style="border-top: 1px solid var(--border-subtle); margin: 24px 0 20px 0; padding-top: 20px;">
                 <h3 style="font-size: 14px; font-weight: 600; margin-bottom: 12px;"><?= _e('Change Password (Optional)') ?></h3>
                 
@@ -272,6 +300,97 @@ require_once __DIR__ . '/views/header.php';
 
             <button type="submit" class="btn btn-primary"><?= _e('Save Profile Changes') ?></button>
         </form>
+    </div>
+
+    <div class="card" id="profile-navigation">
+        <h2 style="font-size: 15px; font-weight: 700; margin-bottom: 8px;"><?= _e('Navigation menu') ?></h2>
+        <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 16px;"><?= _e('Choose how the admin menu looks. Hidden sections set by an administrator are never shown.') ?></p>
+
+        <?php
+        $navPrefs = Auth::navPrefs();
+        $navAvailable = Auth::availableNavItems();
+        $navPresetLabels = [
+            'grouped' => __('Grouped (default)'),
+            'flat' => __('Flat bar'),
+            'compact' => __('Compact'),
+            'minimal' => __('Minimal'),
+        ];
+        $navGroupLabels = [
+            'top' => __('Top level'),
+            'content' => __('Content'),
+            'design' => __('Design'),
+            'system' => __('System'),
+            'more' => __('More'),
+        ];
+        ?>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 18px;">
+            <?php foreach ($navPresetLabels as $presetKey => $presetLabel): ?>
+            <form method="POST" action="nav-prefs.php" style="margin: 0;">
+                <input type="hidden" name="action" value="apply_nav_preset">
+                <input type="hidden" name="csrf_token" value="<?= Security::generateCsrfToken() ?>">
+                <input type="hidden" name="preset" value="<?= htmlspecialchars($presetKey, ENT_QUOTES, 'UTF-8') ?>">
+                <button type="submit" class="btn <?= $navPrefs['preset'] === $presetKey ? 'btn-primary' : 'btn-secondary' ?>" style="font-size: 12px;">
+                    <?= Security::sanitize($presetLabel) ?>
+                </button>
+            </form>
+            <?php endforeach; ?>
+        </div>
+
+        <form method="POST" action="nav-prefs.php">
+            <input type="hidden" name="action" value="save_nav_prefs">
+            <input type="hidden" name="csrf_token" value="<?= Security::generateCsrfToken() ?>">
+
+            <div style="display: flex; gap: 18px; flex-wrap: wrap; align-items: center; margin-bottom: 14px;">
+                <label style="display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-main); cursor: pointer;">
+                    <input type="checkbox" name="nav_dropdowns" value="1" <?= $navPrefs['dropdowns'] ? 'checked' : '' ?>>
+                    <span><?= _e('Show dropdown menus') ?></span>
+                </label>
+                <label style="display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-main);">
+                    <span><?= _e('Menu alignment on desktop') ?></span>
+                    <select class="form-control" name="nav_align" style="width: auto; padding: 4px 8px; font-size: 12px;">
+                        <option value="left" <?= ($navPrefs['align'] ?? 'left') === 'left' ? 'selected' : '' ?>><?= _e('Left') ?></option>
+                        <option value="right" <?= ($navPrefs['align'] ?? 'left') === 'right' ? 'selected' : '' ?>><?= _e('Right') ?></option>
+                    </select>
+                </label>
+            </div>
+
+            <div class="dash-widget-list" style="max-width: 620px;">
+                <?php foreach ($navAvailable as $navKey => $navItem): if ($navKey === 'dashboard') continue; ?>
+                <div class="dash-widget-row" style="flex-wrap: wrap;">
+                    <label class="dash-widget-label" style="min-width: 150px;">
+                        <input type="checkbox" name="nav_show[]" value="<?= htmlspecialchars($navKey, ENT_QUOTES, 'UTF-8') ?>" <?= in_array($navKey, $navPrefs['hidden'], true) ? '' : 'checked' ?>>
+                        <span><?= Security::sanitize($navItem['label']) ?></span>
+                    </label>
+                    <select class="form-control" name="nav_group[<?= htmlspecialchars($navKey, ENT_QUOTES, 'UTF-8') ?>]" style="width: auto; padding: 4px 8px; font-size: 12px;">
+                        <?php foreach ($navGroupLabels as $groupKey => $groupLabel): ?>
+                            <option value="<?= htmlspecialchars($groupKey, ENT_QUOTES, 'UTF-8') ?>" <?= ($navPrefs['groups'][$navKey] ?? 'top') === $groupKey ? 'selected' : '' ?>>
+                                <?= Security::sanitize($groupLabel) ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+                <?php endforeach; ?>
+            </div>
+
+            <button type="submit" class="btn btn-primary" style="margin-top: 14px;"><?= _e('Save navigation') ?></button>
+        </form>
+    </div>
+
+    <div class="card" id="profile-dashboard">
+        <h2 style="font-size: 15px; font-weight: 700; margin-bottom: 8px;"><?= _e('Dashboard layout') ?></h2>
+        <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 16px;"><?= _e('Show, hide and reorder dashboard widgets.') ?></p>
+        <?php
+        $dashFormPrefs = Auth::dashboardPrefs();
+        $dashFormWidgets = Auth::dashboardWidgets();
+        $dashFormId = 'profile-dash-form';
+        $dashAjax = true;
+        $dashFormAction = 'save_dashboard';
+        $dashFormTarget = '';
+        $dashShowReset = true;
+        $dashSubmitLabel = __('Save dashboard');
+        $dashShowStatus = true;
+        require __DIR__ . '/views/dashboard-widgets-form.php';
+        ?>
     </div>
 
     <div class="card">
@@ -408,4 +527,5 @@ require_once __DIR__ . '/views/header.php';
 })();
 </script>
 <?php endif; ?>
+<script src="assets/js/dashboard-layout.js?v=<?= (int) @filemtime(__DIR__ . '/assets/js/dashboard-layout.js') ?>"></script>
 <?php require_once __DIR__ . '/views/footer.php'; ?>

@@ -7,6 +7,7 @@ use Core\Security;
 use Core\Router;
 
 Auth::requireCapability('manage_settings');
+Auth::requireSection('theme_editor');
 
 $themesBaseDir = realpath(__DIR__ . '/../themes');
 if (!$themesBaseDir || !is_dir($themesBaseDir)) {

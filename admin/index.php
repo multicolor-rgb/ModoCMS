@@ -18,10 +18,26 @@ use Core\Sitemap;
 $db = Database::getConnection();
 $pageTypes = PageTypes::all();
 $msg = '';
+$openCustomize = false;
+
+// Handle dashboard layout (per-user widget visibility, order, full width and grid columns)
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && in_array($_POST['action'], ['save_dashboard', 'reset_dashboard'], true)) {
+    if (!Security::verifyCsrfToken($_POST['csrf_token'] ?? '')) die('Invalid CSRF');
+
+    $prefs = $_POST['action'] === 'reset_dashboard'
+        ? Auth::defaultDashboardPrefs()
+        : Auth::dashboardPrefsFromPost($_POST, Auth::dashboardPrefs());
+
+    if (Auth::saveDashboardPrefs($prefs)) {
+        \Core\Audit::log('settings.dashboard_layout', 'user:' . Auth::id(), ['columns' => $prefs['columns']]);
+        $msg = __('Dashboard layout saved.');
+        $openCustomize = true;
+    }
+}
 
 // Handle Quick Draft submission
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['action'] === 'quick_draft') {
-    if (Security::verifyCsrfToken($_POST['csrf_token'] ?? '')) {
+    if (Security::verifyCsrfToken($_POST['csrf_token'] ?? '') && Auth::canAccessSection('content')) {
         Auth::requireCapability('create_pages');
         $draftTitle = trim($_POST['draft_title'] ?? '');
         $draftContent = trim($_POST['draft_content'] ?? '');
@@ -87,31 +103,32 @@ $recentContent = $db->query("
     LIMIT 6
 ")->fetchAll();
 ?>
-
-<?php
-$healthRows = SiteHealth::checks();
-$healthScore = SiteHealth::score($healthRows);
-$healthIssues = SiteHealth::issues($healthRows);
-$healthOk = count($healthRows) - count($healthIssues);
-?>
 <div class="page-header">
     <div>
         <h1 class="page-title"><?= _e('System Overview') ?></h1>
         <p style="color: var(--text-muted); font-size: 13px;"><?= _e('Summary of your website activity and resources') ?></p>
     </div>
-    <div style="display:flex; gap: 8px; align-items:center; flex-wrap:wrap;">
-        <?php if (!empty($pageTypes)): ?>
-            <select class="form-control" style="width:auto; padding:8px 12px; font-size:12px;" onchange="if (this.value) { const opt = this.options[this.selectedIndex]; location.href = 'page-edit.php?type=' + encodeURIComponent(opt.dataset.base || 'page') + '&page_type=' + encodeURIComponent(this.value); }">
-                <option value="">+ <?= _e('New from type...') ?></option>
-                <?php foreach ($pageTypes as $preset): ?>
-                    <option value="<?= htmlspecialchars((string) $preset['slug'], ENT_QUOTES, 'UTF-8') ?>" data-base="<?= htmlspecialchars((string) $preset['base_type'], ENT_QUOTES, 'UTF-8') ?>">
-                        <?= Security::sanitize((string) $preset['name']) ?> (<?= $preset['base_type'] === 'post' ? _e('Post') : _e('Page') ?>)
-                    </option>
-                <?php endforeach; ?>
-            </select>
+    <div class="page-actions" style="display:flex; gap: 8px; align-items:center; flex-wrap:wrap; justify-content:flex-end;">
+        <?php if (Auth::canAccessSection('content')): ?>
+            <?php if (!empty($pageTypes)): ?>
+                <select class="form-control" style="width:auto; padding:8px 12px; font-size:12px;" onchange="if (this.value) { const opt = this.options[this.selectedIndex]; location.href = 'page-edit.php?type=' + encodeURIComponent(opt.dataset.base || 'page') + '&page_type=' + encodeURIComponent(this.value); }">
+                    <option value="">+ <?= _e('New from type...') ?></option>
+                    <?php foreach ($pageTypes as $preset): ?>
+                        <option value="<?= htmlspecialchars((string) $preset['slug'], ENT_QUOTES, 'UTF-8') ?>" data-base="<?= htmlspecialchars((string) $preset['base_type'], ENT_QUOTES, 'UTF-8') ?>">
+                            <?= Security::sanitize((string) $preset['name']) ?> (<?= $preset['base_type'] === 'post' ? _e('Post') : _e('Page') ?>)
+                        </option>
+                    <?php endforeach; ?>
+                </select>
+            <?php endif; ?>
+            <a href="page-edit.php?type=post" class="btn btn-primary">+ <?= _e('New Post') ?></a>
+            <a href="page-edit.php?type=page" class="btn btn-secondary">+ <?= _e('New Page') ?></a>
         <?php endif; ?>
-        <a href="page-edit.php?type=post" class="btn btn-primary">+ <?= _e('New Post') ?></a>
-        <a href="page-edit.php?type=page" class="btn btn-secondary">+ <?= _e('New Page') ?></a>
+        <button type="button" class="btn btn-secondary" id="dash-edit-toggle" aria-pressed="false" data-label-edit="<?= htmlspecialchars(__('Edit dashboard'), ENT_QUOTES, 'UTF-8') ?>" data-label-done="<?= htmlspecialchars(__('Done'), ENT_QUOTES, 'UTF-8') ?>">
+            <?= _e('Edit dashboard') ?>
+        </button>
+        <button type="button" class="btn btn-secondary" id="dash-open-customize" aria-expanded="<?= $openCustomize ? 'true' : 'false' ?>" aria-controls="dash-customize">
+            <?= _e('Customize dashboard') ?>
+        </button>
     </div>
 </div>
 
@@ -122,10 +139,36 @@ $healthOk = count($healthRows) - count($healthIssues);
 <?php endif; ?>
 
 <?php
+$dashFormPrefs = Auth::dashboardPrefs();
+$dashWidgets = Auth::dashboardWidgets();
+$dashFormWidgets = $dashWidgets;
+$dashFormId = 'dash-customize-form';
+$dashAjax = true;
+$dashFormAction = 'save_dashboard';
+$dashFormTarget = '';
+$dashShowReset = true;
+$dashSubmitLabel = __('Save dashboard');
+$dashShowStatus = true;
+?>
+<details class="card dashboard-customize" id="dash-customize" <?= $openCustomize ? 'open' : 'hidden' ?>>
+    <summary class="dashboard-customize-summary">
+        <div>
+            <strong><?= _e('Customize dashboard') ?></strong>
+            <span style="display:block; font-size:12px; color: var(--text-muted);"><?= _e('Show, hide and reorder dashboard widgets.') ?></span>
+        </div>
+    </summary>
+    <div style="margin-top:16px;">
+        <?php require __DIR__ . '/views/dashboard-widgets-form.php'; ?>
+    </div>
+</details>
+
+<?php
 $healthRows = SiteHealth::checks();
 $healthScore = SiteHealth::score($healthRows);
 $healthIssues = SiteHealth::issues($healthRows);
 $healthOk = count($healthRows) - count($healthIssues);
+$widgetHtml = [];
+ob_start();
 ?>
 <div class="card" style="padding: 18px 20px; margin-bottom: 22px; border-left: 4px solid <?= $healthScore >= 80 ? 'var(--success, #10b981)' : ($healthScore >= 50 ? 'var(--warning, #f59e0b)' : 'var(--danger, #ef4444)') ?>;">
     <div class="dashboard-health-head">
@@ -137,7 +180,9 @@ $healthOk = count($healthRows) - count($healthIssues);
         </div>
         <div class="dashboard-health-score">
             <strong style="font-size: 24px; color: <?= $healthScore >= 80 ? 'var(--success, #10b981)' : ($healthScore >= 50 ? 'var(--warning, #f59e0b)' : 'var(--danger, #ef4444)') ?>;"><?= (int)$healthScore ?>%</strong>
+            <?php if (Auth::canAccessSection('settings')): ?>
             <a href="settings.php?tab=system" class="btn btn-secondary" style="font-size: 12px;"><?= _e('System status') ?></a>
+            <?php endif; ?>
         </div>
     </div>
 
@@ -151,7 +196,7 @@ $healthOk = count($healthRows) - count($healthIssues);
                     <div style="min-width: 0;">
                         <div style="font-size: 12px; font-weight: 700; color: var(--text-main);"><?= Security::sanitize($issue['label']) ?></div>
                         <div style="font-size: 11px; color: var(--text-muted); line-height: 1.45; margin-top: 2px;"><?= Security::sanitize($issue['detail']) ?></div>
-                        <?php if ($issue['action'] !== ''): ?>
+                        <?php if ($issue['action'] !== '' && (Auth::canAccessSection('settings') || !str_contains((string) $issue['action'], 'settings.php'))): ?>
                             <a href="<?= htmlspecialchars($issue['action'], ENT_QUOTES, 'UTF-8') ?>" style="font-size: 11px; color: var(--accent, #60a5fa); display: inline-block; margin-top: 4px;"><?= _e('Fix') ?> &rarr;</a>
                         <?php endif; ?>
                     </div>
@@ -164,6 +209,9 @@ $healthOk = count($healthRows) - count($healthIssues);
     <?php endif; ?>
 </div>
 
+<?php $widgetHtml['site_health'] = ob_get_clean(); ?>
+
+<?php ob_start(); ?>
 <!-- Primary Metrics Row -->
 <div class="metrics-grid">
     <div class="metric-card">
@@ -190,11 +238,9 @@ $healthOk = count($healthRows) - count($healthIssues);
     </div>
 </div>
 
-<!-- Dashboard Main Grid: Analytics & Recent Content vs Sidebar Modules -->
-<div class="dashboard-layout">
+<?php $widgetHtml['metrics'] = ob_get_clean(); ?>
 
-    <!-- LEFT COLUMN: Traffic Analytics & Recent Content -->
-    <div>
+<?php ob_start(); ?>
         <!-- Analytics & Popular Pages Card -->
         <div class="card">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 16px; gap: 12px; flex-wrap: wrap;">
@@ -249,8 +295,10 @@ $healthOk = count($healthRows) - count($healthIssues);
                 </div>
             </div>
         </div>
+<?php $widgetHtml['traffic'] = ob_get_clean(); ?>
 
         <!-- Recent Content Card -->
+        <?php if (Auth::canAccessSection('content')): ob_start(); ?>
         <div class="card">
             <div class="dashboard-card-head">
                 <h2 style="font-size: 15px; font-weight: 700; color: var(--text-main); margin: 0;"><?= _e('Recently Updated') ?></h2>
@@ -295,11 +343,10 @@ $healthOk = count($healthRows) - count($healthIssues);
                 </table>
             </div>
         </div>
-    </div>
+        <?php $widgetHtml['recent'] = ob_get_clean(); endif; ?>
 
-    <!-- RIGHT COLUMN: Quick Draft & Environment Specs -->
-    <div>
         <!-- Quick Draft Widget -->
+        <?php if (Auth::canAccessSection('content')): ob_start(); ?>
         <div class="card">
             <h2 style="font-size: 15px; font-weight: 700; margin-bottom: 6px; color: var(--text-main);"><?= _e('Quick Draft') ?></h2>
             <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 14px;"><?= _e('Capture an idea quickly. It will be saved as an unpublished blog post draft.') ?></p>
@@ -321,7 +368,9 @@ $healthOk = count($healthRows) - count($healthIssues);
                 <button type="submit" class="btn btn-primary" style="width: 100%; font-size: 13px;"><?= _e('Save as Draft') ?></button>
             </form>
         </div>
+        <?php $widgetHtml['quick_draft'] = ob_get_clean(); endif; ?>
 
+<?php ob_start(); ?>
         <!-- System & Environment Information Widget -->
         <div class="card">
             <h3 style="font-size: 14px; font-weight: 700; margin-bottom: 12px; color: var(--text-main);"><?= _e('Environment') ?></h3>
@@ -340,10 +389,54 @@ $healthOk = count($healthRows) - count($healthIssues);
                 </li>
             </ul>
         </div>
+<?php $widgetHtml['environment'] = ob_get_clean(); ?>
 
-        <?php Hooks::doAction('admin_dashboard_sidebar'); ?>
-    </div>
+<?php
+$dashPrefs = Auth::dashboardPrefs();
+$dashOrder = $dashPrefs['order'];
+foreach (array_keys($dashWidgets) as $key) {
+    if (!in_array($key, $dashOrder, true)) {
+        $dashOrder[] = $key;
+    }
+}
+$dashHasVisible = false;
+foreach ($dashOrder as $key) {
+    if (isset($widgetHtml[$key]) && !in_array($key, $dashPrefs['hidden'], true)) {
+        $dashHasVisible = true;
+        break;
+    }
+}
+?>
+<div class="dashboard-grid dash-cols-<?= (int)$dashPrefs['columns'] ?>" id="dashboard-grid" data-dashboard-grid style="--dash-cols: <?= (int)$dashPrefs['columns'] ?>;">
+    <?php foreach ($dashOrder as $widgetKey): if (!isset($widgetHtml[$widgetKey])) continue;
+        $isHidden = in_array($widgetKey, $dashPrefs['hidden'], true);
+        $isFull = in_array($widgetKey, $dashPrefs['full'], true);
+        $widgetLabel = $dashWidgets[$widgetKey] ?? $widgetKey;
+    ?>
+    <section class="dashboard-widget dashboard-widget-<?= htmlspecialchars($widgetKey, ENT_QUOTES, 'UTF-8') ?><?= $isHidden ? ' is-hidden' : '' ?><?= $isFull ? ' is-full' : '' ?>" data-widget="<?= htmlspecialchars($widgetKey, ENT_QUOTES, 'UTF-8') ?>">
+        <div class="dash-widget-toolbar">
+            <span class="dash-widget-toolbar-name"><?= Security::sanitize($widgetLabel) ?></span>
+            <span class="dash-widget-toolbar-actions">
+                <button type="button" class="btn btn-secondary" data-widget-action="up" aria-label="<?= _e('Move up') ?>" title="<?= _e('Move up') ?>">&uarr;</button>
+                <button type="button" class="btn btn-secondary" data-widget-action="down" aria-label="<?= _e('Move down') ?>" title="<?= _e('Move down') ?>">&darr;</button>
+                <button type="button" class="btn <?= $isFull ? 'btn-primary' : 'btn-secondary' ?>" data-widget-action="full" aria-pressed="<?= $isFull ? 'true' : 'false' ?>" title="<?= _e('Full width') ?>"><?= _e('Full width') ?></button>
+                <button type="button" class="btn btn-secondary" data-widget-action="hide">
+                    <span class="when-visible"><?= _e('Hide') ?></span>
+                    <span class="when-hidden"><?= _e('Show') ?></span>
+                </button>
+            </span>
+        </div>
+        <?= $widgetHtml[$widgetKey] ?>
+    </section>
+    <?php endforeach; ?>
 </div>
+<div id="dash-empty-msg" class="card" style="padding: 18px 20px; color: var(--text-muted); font-size: 13px;<?= $dashHasVisible ? ' display:none;' : '' ?>">
+    <?= _e('All dashboard widgets are hidden. Open "Customize dashboard" to show them again.') ?>
+</div>
+<div id="dash-toast" class="dash-toast" hidden></div>
 
+<?php Hooks::doAction('admin_dashboard_sidebar'); ?>
 <?php Hooks::doAction('admin_dashboard_widgets'); ?>
+
+<script src="assets/js/dashboard-layout.js?v=<?= (int) @filemtime(__DIR__ . '/assets/js/dashboard-layout.js') ?>"></script>
 <?php require_once __DIR__ . '/views/footer.php'; ?>

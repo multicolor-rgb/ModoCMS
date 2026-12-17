@@ -16,6 +16,7 @@ use Core\Sitemap;
 use Core\Time;
 
 Auth::requireCapability('manage_pages');
+Auth::requireSection('content');
 
 $db = Database::getConnection();
 $id = isset($_GET['id']) ? (int)$_GET['id'] : 0;
@@ -309,6 +310,22 @@ HTML;
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!Security::verifyCsrfToken($_POST['csrf_token'] ?? '')) {
         die('Invalid CSRF token');
+    }
+
+    // Remember whether the settings sidebar sits below the editor or beside it.
+    if (($_POST['action'] ?? '') === 'set_editor_layout') {
+        $requestedLayout = trim((string) ($_POST['layout'] ?? 'side'));
+        $requestedLayout = in_array($requestedLayout, ['side', 'below'], true) ? $requestedLayout : 'side';
+        Auth::setEditorLayout($requestedLayout);
+        if (($_POST['ajax'] ?? '') === '1') {
+            header('Content-Type: application/json; charset=utf-8');
+            echo json_encode(['ok' => true, 'layout' => $requestedLayout]);
+            exit;
+        }
+        $returnTo = (string) (strtok($_SERVER['REQUEST_URI'] ?? 'page-edit.php', '?') ?: 'page-edit.php');
+        $query = (string) parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_QUERY);
+        header('Location: ' . $returnTo . ($query !== '' ? '?' . $query : ''));
+        exit;
     }
 
     if ($id === 0) {
@@ -638,8 +655,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         \Core\PageCache::purge();
     }
 
-    if (class_exists('Hooks')) {
-        \Hooks::doAction('admin-save-page', $id);
+    if (class_exists(\Core\Hooks::class)) {
+        \Core\Hooks::doAction('admin-save-page', $id);
     }
 
     // Automatyczna aktualizacja sitemapy Google
@@ -709,6 +726,18 @@ $resolvedToolbar = match ($tinymcePreset) {
 
 $enableMenubar = ($tinymcePreset === 'advanced');
 
+// Content editor engine from Settings -> Content.
+$editorEngine = Auth::editorEngine();
+$editorLayout = Auth::editorLayout();
+$tiptapPreset = Router::getOption('tiptap_preset', 'standard') === 'basic' ? 'basic' : 'standard';
+$quillPreset = (string) Router::getOption('quill_preset', 'standard');
+if (!in_array($quillPreset, ['basic', 'standard', 'advanced', 'custom'], true)) {
+    $quillPreset = 'standard';
+}
+$quillCustom = (string) Router::getOption('quill_custom_toolbar', '');
+require_once __DIR__ . '/views/tiptap-labels.php';
+require_once __DIR__ . '/views/quill-labels.php';
+
 $baseUrl = (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off' ? 'https://' : 'http://') 
            . ($_SERVER['HTTP_HOST'] ?? 'localhost') 
            . ($basePrefix !== '' ? rtrim($basePrefix, '/') : '');
@@ -741,6 +770,9 @@ require_once __DIR__ . '/views/header.php';
     .editor-layout {
         grid-template-columns: 1fr;
     }
+}
+.editor-layout.is-stacked {
+    grid-template-columns: 1fr;
 }
 
 .title-input-large {
@@ -847,6 +879,16 @@ require_once __DIR__ . '/views/header.php';
 </style>
 
 <script src="assets/vendor/tinymce/tinymce.min.js"></script>
+<?php if ($editorEngine === 'tiptap'): ?>
+<link rel="stylesheet" href="assets/css/tiptap-editor.css">
+<script src="assets/vendor/tiptap/tiptap.min.js"></script>
+<script src="assets/js/modo-tiptap.js"></script>
+<?php elseif ($editorEngine === 'quill'): ?>
+<link rel="stylesheet" href="assets/vendor/quill/quill.snow.css">
+<link rel="stylesheet" href="assets/css/quill-editor.css">
+<script src="assets/vendor/quill/quill.min.js"></script>
+<script src="assets/js/modo-quill.js"></script>
+<?php endif; ?>
 <script src="assets/js/grid-editor.js"></script>
 <script>
     window.MODO_GRID_CSS = <?= json_encode(\Core\CssFramework::editorContentCss(), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?>;
@@ -860,7 +902,7 @@ require_once __DIR__ . '/views/header.php';
 </script>
 
 <link rel="stylesheet" href="assets/vendor/codemirror/codemirror.min.css">
-<link rel="stylesheet" href="assets/vendor/codemirror/theme/dracula.min.css">
+<link rel="stylesheet" href="assets/vendor/codemirror/dracula.min.css">
 <script src="assets/vendor/codemirror/codemirror.min.js"></script>
 <script src="assets/vendor/codemirror/mode/xml/xml.min.js"></script>
 <script src="assets/vendor/codemirror/mode/javascript/javascript.min.js"></script>
@@ -1288,7 +1330,10 @@ html.cf-gallery-modal-open {
         </h1>
         <p style="color: var(--text-muted); font-size: 13px; margin: 4px 0 0;"><?= _e('Manage page content, parent hierarchy, and SEO meta tags') ?></p>
     </div>
-    <div style="display: flex; gap: 10px; align-items: center;">
+    <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+        <button type="button" id="editor-layout-toggle" class="btn btn-secondary" data-layout="<?= $editorLayout === 'below' ? 'below' : 'side' ?>">
+            <?= $editorLayout === 'below' ? _e('Sidebar on the side') : _e('Sidebar below') ?>
+        </button>
         <?php if ($id > 0): ?>
             <a href="<?= htmlspecialchars(Preview::url($id), ENT_QUOTES, 'UTF-8') ?>" target="_blank" rel="noopener" class="btn btn-secondary" title="<?= _e('Open the saved version in a new tab') ?>">
                 <?= _e('Preview') ?> &nearr;
@@ -1343,7 +1388,7 @@ html.cf-gallery-modal-open {
     <input type="hidden" name="cf_initialized" id="cf-initialized" value="0">
     <input type="hidden" name="apply_type_defaults" id="apply-type-defaults" value="0">
 
-    <div class="editor-layout">
+    <div class="editor-layout<?= $editorLayout === 'below' ? ' is-stacked' : '' ?>" id="editor-layout">
         
         <div style="display: flex; flex-direction: column; gap: 24px;">
             <div class="card" style="padding: 24px;">
@@ -1369,10 +1414,15 @@ html.cf-gallery-modal-open {
 
                 <div class="form-group" style="margin-bottom: 0;">
                     <textarea id="editor" name="content"><?= htmlspecialchars($item['content'] ?? '', ENT_QUOTES, 'UTF-8') ?></textarea>
+                    <?php if ($editorEngine === 'tiptap'): ?>
+                        <div id="editor-tiptap"></div>
+                    <?php elseif ($editorEngine === 'quill'): ?>
+                        <div id="editor-quill"></div>
+                    <?php endif; ?>
                 </div>
             </div>
 
-            <?php if (class_exists('Hooks')) { \Hooks::doAction('admin-edit-form-content', $id); } ?>
+            <?php if (class_exists(\Core\Hooks::class)) { \Core\Hooks::doAction('admin-edit-form-content', $id); } ?>
             <div class="card" id="custom-fields-card" data-tab="fields" style="padding: 24px;">
                 <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 12px;">
                     <h2 style="font-size: 15px; font-weight: 700; margin: 0; color: var(--text-main); display: flex; align-items: center; gap: 8px;">
@@ -1715,7 +1765,7 @@ html.cf-gallery-modal-open {
                 </div>
             </div>
 
-            <?php if (class_exists('Hooks')) { \Hooks::doAction('admin-edit-form', $id); } ?>
+            <?php if (class_exists(\Core\Hooks::class)) { \Core\Hooks::doAction('admin-edit-form', $id); } ?>
 
         </div>
     </div>
@@ -1965,7 +2015,13 @@ const isDarkActive = () => {
            (localStorage.getItem('modo_cms_theme') || localStorage.getItem('clean_cms_theme')) === 'dark';
 };
 
+const MODO_EDITOR_ENGINE = <?= json_encode($editorEngine) ?>;
+let tiptapEditor = null;
+let quillEditor = null;
+let htmlCodeMirror = null;
+
 function initCleanTinyMCE() {
+    if (MODO_EDITOR_ENGINE !== 'tinymce') return;
     if (typeof tinymce === 'undefined') return;
     const isDark = isDarkActive();
     const gridCss = (window.MODO_GRID_CSS || []).slice();
@@ -2020,6 +2076,7 @@ function initCleanTinyMCE() {
 }
 
 function switchTinyMCETheme() {
+    if (MODO_EDITOR_ENGINE !== 'tinymce') return;
     if (typeof tinymce === 'undefined') return;
     const editor = tinymce.get('editor');
     if (editor) {
@@ -2032,11 +2089,90 @@ function switchTinyMCETheme() {
 
 initCleanTinyMCE();
 
+// Alternative editors: TipTap WYSIWYG or the CodeMirror HTML editor.
+function initModoAlternativeEditor() {
+    const ta = document.getElementById('editor');
+    if (!ta) return;
+    if (MODO_EDITOR_ENGINE === 'tiptap') {
+        const host = document.getElementById('editor-tiptap');
+        if (!host || typeof window.ModoTiptap === 'undefined') return;
+        try {
+            tiptapEditor = window.ModoTiptap.create({
+                host: host,
+                content: ta.value,
+                preset: <?= json_encode($tiptapPreset) ?>,
+                placeholder: <?= json_encode(__('Start writing...')) ?>,
+                labels: <?= json_encode(modo_tiptap_labels(), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?>,
+                onImage: function () {
+                    currentMediaTarget = 'tiptap';
+                    openModal();
+                },
+                onChange: function (html) { ta.value = html; }
+            });
+            ta.style.display = 'none';
+        } catch (err) {
+            if (window.console) console.error('TipTap init failed', err);
+        }
+    } else if (MODO_EDITOR_ENGINE === 'quill') {
+        const host = document.getElementById('editor-quill');
+        if (!host || typeof window.ModoQuill === 'undefined') return;
+        try {
+            quillEditor = window.ModoQuill.create({
+                host: host,
+                content: ta.value,
+                preset: <?= json_encode($quillPreset) ?>,
+                customToolbar: <?= json_encode($quillCustom, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?>,
+                placeholder: <?= json_encode(__('Start writing...')) ?>,
+                labels: <?= json_encode(modo_quill_labels(), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?>,
+                onImage: function () {
+                    currentMediaTarget = 'quill';
+                    openModal();
+                },
+                onChange: function (html) { ta.value = html; }
+            });
+            ta.style.display = 'none';
+        } catch (err) {
+            if (window.console) console.error('Quill init failed', err);
+        }
+    } else if (MODO_EDITOR_ENGINE === 'html' && typeof CodeMirror !== 'undefined') {
+        htmlCodeMirror = CodeMirror.fromTextArea(ta, {
+            mode: 'htmlmixed',
+            lineNumbers: true,
+            lineWrapping: true,
+            theme: isDarkActive() ? 'dracula' : 'default'
+        });
+        htmlCodeMirror.setSize(null, 520);
+    }
+}
+
+function syncModoEditor() {
+    const ta = document.getElementById('editor');
+    if (tiptapEditor && ta) {
+        ta.value = tiptapEditor.getHTML();
+    }
+    if (quillEditor && ta) {
+        ta.value = quillEditor.getHTML();
+    }
+    if (htmlCodeMirror) {
+        htmlCodeMirror.save();
+    }
+    if (MODO_EDITOR_ENGINE === 'tinymce' && window.tinymce && typeof window.tinymce.triggerSave === 'function') {
+        try { window.tinymce.triggerSave(); } catch (e) {}
+    }
+}
+window.ModoEditorSync = syncModoEditor;
+
+initModoAlternativeEditor();
+document.addEventListener('submit', function () { syncModoEditor(); }, true);
+
 let lastThemeState = isDarkActive();
 const themeObserver = new MutationObserver(() => {
     const currentThemeState = isDarkActive();
     if (currentThemeState !== lastThemeState) {
         lastThemeState = currentThemeState;
+        if (htmlCodeMirror) {
+            htmlCodeMirror.setOption('theme', currentThemeState ? 'dracula' : 'default');
+        }
         switchTinyMCETheme();
     }
 });
@@ -2437,6 +2573,14 @@ if (mediaPickerGrid) {
         } else if (currentMediaTarget === 'tinymce_direct') {
             if (typeof tinymce !== 'undefined' && tinymce.activeEditor) {
                 tinymce.activeEditor.insertContent(`<img src="${selectedUrl}" alt="${altText}" />`);
+            }
+        } else if (currentMediaTarget === 'tiptap') {
+            if (tiptapEditor) {
+                tiptapEditor.insertImage(selectedUrl, altText);
+            }
+        } else if (currentMediaTarget === 'quill') {
+            if (quillEditor) {
+                quillEditor.insertImage(selectedUrl, altText);
             }
         }
 
@@ -3960,7 +4104,11 @@ if (mediaPickerGrid) {
 
     function autosave() {
         if (!form || !dirty) return;
-        if (window.tinymce && typeof window.tinymce.triggerSave === 'function') { try { window.tinymce.triggerSave(); } catch (e) {} }
+        if (typeof window.ModoEditorSync === 'function') {
+            window.ModoEditorSync();
+        } else if (window.tinymce && typeof window.tinymce.triggerSave === 'function') {
+            try { window.tinymce.triggerSave(); } catch (e) {}
+        }
         sendAutosave();
     }
 
@@ -4050,5 +4198,31 @@ if (mediaPickerGrid) {
     })();
 </script>
 
-<?php \Hooks::doAction('admin_page_edit_bottom', $id); ?>
+<script>
+(function () {
+    const btn = document.getElementById('editor-layout-toggle');
+    const layout = document.getElementById('editor-layout');
+    if (!btn || !layout) return;
+    const labels = <?= json_encode(['side' => __('Sidebar below'), 'below' => __('Sidebar on the side')], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?>;
+    btn.addEventListener('click', function () {
+        const next = layout.classList.contains('is-stacked') ? 'side' : 'below';
+        layout.classList.toggle('is-stacked', next === 'below');
+        btn.dataset.layout = next;
+        btn.textContent = labels[next];
+        const fd = new FormData();
+        fd.append('csrf_token', window.MODO_CSRF || '');
+        fd.append('action', 'set_editor_layout');
+        fd.append('layout', next);
+        fd.append('ajax', '1');
+        fetch(window.location.href, {
+            method: 'POST',
+            body: fd,
+            credentials: 'same-origin',
+            headers: { 'X-Requested-With': 'XMLHttpRequest' }
+        }).catch(function () {});
+    });
+})();
+</script>
+
+<?php \Core\Hooks::doAction('admin_page_edit_bottom', $id); ?>
 <?php require_once __DIR__ . '/views/footer.php'; ?>

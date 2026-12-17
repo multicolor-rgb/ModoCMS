@@ -77,6 +77,12 @@
 
 ---
 
+## 🆕 What's new in 4.1.0
+
+* **Editors:** TipTap, Quill and a CodeMirror HTML editor join TinyMCE. Pick the default in Settings → Content, set toolbar presets, upload images by button, drag and drop or paste, and toggle fullscreen.
+* **Admin panel:** hide sections per account, arrange dashboard widgets, choose navigation presets and groups, use a horizontal menu with dropdowns, and pick a colour scheme. The document edit screen can move its settings sidebar below the editor and remembers the choice.
+* **Upgrades:** database schema 10 migrates automatically from 4.0.x and keeps existing content and settings.
+
 ## 🆕 What's new in 4.0.1
 
 * **Safer 3.9.x upgrades:** the updater preflights `assets/` and `api/`, the first request disables the legacy installer and `tests/`, and the server rules block both. The upgrade guide documents permissions, backups and legacy API tokens.

@@ -16,7 +16,7 @@ final class Database {
      * PRAGMA user_version records the last applied schema revision, so an
      * ordinary request never runs the migration chain again.
      */
-    private const SCHEMA_VERSION = 3;
+    private const SCHEMA_VERSION = 10;
 
     private static ?PDO $instance = null;
 
@@ -111,6 +111,12 @@ final class Database {
                 role TEXT NOT NULL DEFAULT 'editor',
                 admin_lang TEXT NOT NULL DEFAULT 'en',
                 admin_theme TEXT NOT NULL DEFAULT 'auto',
+                admin_nav_layout TEXT NOT NULL DEFAULT 'vertical',
+                dashboard_prefs TEXT,
+                admin_nav_prefs TEXT,
+                admin_color_scheme TEXT NOT NULL DEFAULT 'default',
+                admin_editor TEXT NOT NULL DEFAULT '',
+                admin_editor_layout TEXT NOT NULL DEFAULT 'side',
                 api_token TEXT UNIQUE,
                 api_token_expires DATETIME,
                 reset_token TEXT UNIQUE,
@@ -118,6 +124,7 @@ final class Database {
                 password_changed_at DATETIME,
                 totp_secret TEXT,
                 totp_enabled INTEGER NOT NULL DEFAULT 0,
+                hidden_sections TEXT,
                 created_at DATETIME DEFAULT CURRENT_TIMESTAMP
             );
 
@@ -647,6 +654,13 @@ final class Database {
         self::ensureColumn($db, 'users', 'password_changed_at', 'DATETIME');
         self::ensureColumn($db, 'users', 'totp_secret', 'TEXT');
         self::ensureColumn($db, 'users', 'totp_enabled', 'INTEGER NOT NULL DEFAULT 0');
+        self::ensureColumn($db, 'users', 'hidden_sections', 'TEXT');
+        self::ensureColumn($db, 'users', 'admin_nav_layout', "TEXT NOT NULL DEFAULT 'vertical'");
+        self::ensureColumn($db, 'users', 'dashboard_prefs', 'TEXT');
+        self::ensureColumn($db, 'users', 'admin_nav_prefs', 'TEXT');
+        self::ensureColumn($db, 'users', 'admin_color_scheme', "TEXT NOT NULL DEFAULT 'default'");
+        self::ensureColumn($db, 'users', 'admin_editor', "TEXT NOT NULL DEFAULT ''");
+        self::ensureColumn($db, 'users', 'admin_editor_layout', "TEXT NOT NULL DEFAULT 'side'");
         self::ensureColumn($db, 'login_attempts', 'username', 'TEXT');
         self::ensureColumn($db, 'login_attempts', 'user_agent', 'TEXT');
         self::ensureColumn($db, 'login_attempts', 'outcome', "TEXT NOT NULL DEFAULT 'failed'");
@@ -745,6 +759,10 @@ final class Database {
                 'revisions_enabled' => '1',
                 'revisions_max' => '30',
                 'autosave_interval' => '60',
+                'editor_engine' => 'tinymce',
+                'tiptap_preset' => 'standard',
+                'quill_preset' => 'standard',
+                'quill_custom_toolbar' => '',
                 'css_grid' => 'none',
                 'css_grid_inject_frontend' => '1',
                 'css_grid_inject_editor' => '1',

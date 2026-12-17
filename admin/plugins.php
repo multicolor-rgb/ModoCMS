@@ -12,6 +12,7 @@ use Core\Security;
 use Core\Version;
 
 Auth::requireCapability('manage_plugins');
+Auth::requireSection('plugins');
 
 $db = Database::getConnection();
 $csrf = Security::generateCsrfToken();

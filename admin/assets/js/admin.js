@@ -111,3 +111,60 @@ window.ModoSlugify = function (value, fallback) {
     text = text.replace(/[^a-z0-9]+/g, '-').replace(/-+/g, '-').replace(/^-+|-+$/g, '');
     return text || fallback || '';
 };
+
+/**
+ * Horizontal navigation dropdowns (desktop only).
+ * On phones <= 900px the horizontal layout uses the standard mobile drawer,
+ * where the same items are rendered as a flat list.
+ */
+document.addEventListener('DOMContentLoaded', () => {
+    const dropdowns = Array.from(document.querySelectorAll('[data-nav-dropdown]'));
+    if (!dropdowns.length) return;
+
+    const isDesktopHorizontal = () =>
+        document.body.classList.contains('admin-nav-horizontal') &&
+        window.matchMedia('(min-width: 901px)').matches;
+
+    const closeAll = (except) => {
+        dropdowns.forEach((dropdown) => {
+            if (dropdown === except) return;
+            dropdown.classList.remove('open');
+            const toggle = dropdown.querySelector('.nav-dropdown-toggle');
+            if (toggle) toggle.setAttribute('aria-expanded', 'false');
+        });
+    };
+
+    dropdowns.forEach((dropdown) => {
+        const toggle = dropdown.querySelector('.nav-dropdown-toggle');
+        if (!toggle) return;
+
+        toggle.addEventListener('click', (e) => {
+            if (!isDesktopHorizontal()) return;
+            e.stopPropagation();
+            const willOpen = !dropdown.classList.contains('open');
+            closeAll(dropdown);
+            dropdown.classList.toggle('open', willOpen);
+            toggle.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+        });
+
+        const menu = dropdown.querySelector('.nav-dropdown-menu');
+        if (menu) {
+            menu.addEventListener('click', (e) => {
+                if (e.target.closest('a')) closeAll();
+            });
+        }
+    });
+
+    document.addEventListener('click', (e) => {
+        if (!e.target.closest('[data-nav-dropdown]')) closeAll();
+    });
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') closeAll();
+    });
+
+    const layoutToggle = document.getElementById('layout-toggle');
+    if (layoutToggle) {
+        layoutToggle.addEventListener('click', () => closeAll());
+    }
+});
