@@ -4,6 +4,26 @@ Wszystkie istotne zmiany w projekcie Modo CMS. Format oparty na
 [Keep a Changelog](https://keepachangelog.com/pl/1.1.0/), wersjonowanie zgodne
 z [Semantic Versioning](https://semver.org/lang/pl/).
 
+## [4.1.0] — 2026-12-17
+
+### Dodane
+
+- **Edytory treści:** TipTap 3, Quill 2 oraz edytor kodu HTML na CodeMirror. Wszystkie działają lokalnie, bez CDN, i zapisują treść jako HTML.
+- **Ustawienia edytora:** wybór edytora w Ustawieniach → Treści oraz presety paska narzędzi (TinyMCE i Quill z własnym paskiem, TipTap z dwoma presetami).
+- **Wgrywanie obrazów:** przycisk wgrania obrazu, przeciąganie plików i wklejanie ze schowka w TipTap i Quill, z użyciem tego samego `upload.php` co TinyMCE.
+- **Pełny ekran:** przycisk pełnego ekranu w TipTap i Quill, zamykany klawiszem Esc.
+- **Układ edycji dokumentu:** przycisk przenosi panel ustawień pod edytor treści lub z powrotem z boku. Wybór jest zapamiętywany dla konta.
+- **Dostosowanie panelu:** ukrywanie sekcji dla konta, układ i widżety kokpitu, presety i grupy menu, poziome menu z rozwijanymi listami oraz schematy kolorów (WordPress, Grav, Bludit).
+- **Motyw panelu:** poprawione przełączanie jasnego i ciemnego motywu.
+
+### Zmienione
+
+- Schemat bazy wzrósł do wersji 10. Aktualizacja z 4.0.x dodaje nowe kolumny i ustawienia automatycznie, nie nadpisując istniejących danych. Domyślnym edytorem pozostaje TinyMCE.
+
+### Naprawione
+
+- Poprawione ścieżki zasobów edytora HTML oraz inicjalizacja edytorów na stronie edycji i w snippetach.
+
 ## [4.0.1] — 2026-12-12
 
 ### Poprawione

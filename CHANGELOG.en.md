@@ -4,6 +4,26 @@ All notable changes to Modo CMS. Format based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning follows
 [Semantic Versioning](https://semver.org/).
 
+## [4.1.0] — 2026-12-17
+
+### Added
+
+- **Content editors:** TipTap 3, Quill 2 and an HTML code editor on CodeMirror. All run locally without a CDN and store content as HTML.
+- **Editor settings:** editor choice in Settings → Content and toolbar presets (TinyMCE and Quill with a custom toolbar, TipTap with two presets).
+- **Image uploads:** an upload button, drag and drop and clipboard paste in TipTap and Quill, using the same `upload.php` as TinyMCE.
+- **Fullscreen:** a fullscreen button in TipTap and Quill, closed with Esc.
+- **Document edit layout:** a button moves the settings sidebar below the editor or back to the side. The choice is remembered per account.
+- **Admin panel customisation:** per-account hidden sections, dashboard layout and widgets, navigation presets and groups, a horizontal menu with dropdowns and colour schemes (WordPress, Grav, Bludit).
+- **Panel theme:** fixed light and dark theme switching.
+
+### Changed
+
+- Database schema is now version 10. Updating from 4.0.x adds the new columns and settings automatically without overwriting existing data. TinyMCE stays the default editor.
+
+### Fixed
+
+- Fixed the HTML editor asset paths and editor initialisation on the edit and snippets screens.
+
 ## [4.0.1] — 2026-12-12
 
 ### Fixed

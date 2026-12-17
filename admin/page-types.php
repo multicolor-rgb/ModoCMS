@@ -10,6 +10,7 @@ use Core\PageTypes;
 use Core\Security;
 
 Auth::requireCapability('manage_taxonomies');
+Auth::requireSection('page_types');
 
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     \Core\PageCache::purge();

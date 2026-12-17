@@ -9,6 +9,7 @@ use Core\Security;
 use Core\Customizer;
 
 Auth::requireCapability('manage_settings');
+Auth::requireSection('customizer');
 
 // Backend scope: schema management only ("Manage settings"). Editing the
 // actual values (with live preview) happens on the frontend via the

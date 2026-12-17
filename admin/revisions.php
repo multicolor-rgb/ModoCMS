@@ -27,6 +27,7 @@ use Core\Revisions;
 header('Content-Type: application/json; charset=utf-8');
 
 Auth::requireCapability('view_revisions');
+Auth::requireSection('content', true);
 
 $db = Database::getConnection();
 

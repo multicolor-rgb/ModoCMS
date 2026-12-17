@@ -10,6 +10,7 @@ use Core\Router;
 use Core\Security;
 
 Auth::requireCapability('manage_taxonomies');
+Auth::requireSection('categories');
 
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     \Core\PageCache::purge();

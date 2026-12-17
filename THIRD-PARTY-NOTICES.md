@@ -11,6 +11,9 @@ or in the referenced files.
 | Playfair Display (font) | variable latin subset | SIL Open Font License 1.1 | `assets/vendor/fonts/` |
 | TinyMCE | 6.8.3 | MIT | `admin/assets/vendor/tinymce/` (`license.txt`) |
 | CodeMirror | 5.x | MIT | `admin/assets/vendor/codemirror/` |
+| TipTap (core, starter-kit, extensions) | 3.35.x | MIT | `admin/assets/vendor/tiptap/` |
+| ProseMirror (bundled inside TipTap) | 1.x | MIT | `admin/assets/vendor/tiptap/` |
+| Quill | 2.0.3 | BSD-3-Clause | `admin/assets/vendor/quill/` (`LICENSE`) |
 | Cropper.js | 1.x | MIT | `admin/assets/vendor/cropperjs/` (`LICENSE`) |
 | GLightbox | 3.x | MIT | `plugins/modo-gallery/assets/vendor/glightbox/` |
 | PHPMailer | 6.x | LGPL-2.1 | `core/vendor/PHPMailer/` |

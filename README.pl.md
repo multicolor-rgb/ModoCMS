@@ -77,6 +77,12 @@
 
 ---
 
+## 🆕 Co nowego w 4.1.0
+
+* **Edytory:** TipTap, Quill i edytor kodu HTML na CodeMirror dołączają do TinyMCE. Domyślny edytor wybierasz w Ustawieniach → Treści, ustawiasz presety paska, wgrywasz obrazy przyciskiem, przez przeciąganie i wklejanie oraz włączasz pełny ekran.
+* **Panel administracyjny:** ukrywanie sekcji per konto, układ widżetów kokpitu, presety i grupy menu, poziome menu z rozwijanymi listami oraz schematy kolorów. Edycja dokumentu może przenieść panel ustawień pod edytor i zapamiętuje ten wybór.
+* **Aktualizacje:** schemat bazy 10 migruje automatycznie z 4.0.x i zachowuje istniejącą treść oraz ustawienia.
+
 ## 🆕 Co nowego w 4.0.1
 
 * **Bezpieczniejsza aktualizacja z 3.9.x:** updater sprawdza `assets/` i `api/`, pierwsze żądanie wyłącza stary instalator i `tests/`, a reguły serwera blokują oba. Przewodnik opisuje uprawnienia, kopie zapasowe i stare tokeny API.

@@ -53,7 +53,7 @@ if ((int) $db->query("PRAGMA user_version")->fetchColumn() !== \Core\Database::e
     fwrite(STDERR, "FAIL: schema version was not migrated\n");
     exit(1);
 }
-foreach (["pages" => "trash_group", "page_revisions" => "category_ids"] as $table => $column) {
+foreach ([["pages", "trash_group"], ["page_revisions", "category_ids"], ["users", "hidden_sections"], ["users", "admin_nav_layout"], ["users", "dashboard_prefs"], ["users", "admin_nav_prefs"], ["users", "admin_color_scheme"], ["users", "admin_editor"], ["users", "admin_editor_layout"]] as [$table, $column]) {
     $columns = array_column($db->query("PRAGMA table_info({$table})")->fetchAll(), "name");
     if (!in_array($column, $columns, true)) {
         fwrite(STDERR, "FAIL: {$table}.{$column} is missing after migration\n");

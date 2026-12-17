@@ -103,7 +103,7 @@ final class CustomizerPanel
         if (!class_exists(Auth::class) || !Auth::check()) {
             return false;
         }
-        return Auth::can('manage_settings');
+        return Auth::can('manage_settings') && Auth::canAccessSection('customizer');
     }
 
     /**

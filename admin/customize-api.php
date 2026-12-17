@@ -15,6 +15,7 @@ if (!Auth::check() || !Auth::can('manage_settings')) {
     echo json_encode(['error' => 'Forbidden']);
     exit;
 }
+Auth::requireSection('customizer', true);
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     http_response_code(405);

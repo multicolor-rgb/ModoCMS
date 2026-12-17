@@ -18,6 +18,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
 }
 
 Auth::requireCapability('manage_pages');
+Auth::requireSection('content', true);
 
 if (!Security::verifyCsrfToken((string) ($_POST['csrf_token'] ?? ''))) {
     http_response_code(403);

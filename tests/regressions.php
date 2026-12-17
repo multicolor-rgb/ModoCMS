@@ -49,7 +49,7 @@ $resetAuthCache = static function (): void {
 };
 
 // Z9: schema version is recorded and migrations are not re-run per request.
-check((int) $db->query('PRAGMA user_version')->fetchColumn() === 3, 'schema version is recorded');
+check((int) $db->query('PRAGMA user_version')->fetchColumn() === Database::expectedSchemaVersion(), 'schema version is recorded');
 
 // Z5: UTC storage and local form rendering.
 check(Time::localInputToUtc('2026-06-01T12:00') === '2026-06-01 10:00:00', 'local form value is converted to UTC');

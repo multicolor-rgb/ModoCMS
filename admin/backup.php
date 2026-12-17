@@ -8,6 +8,7 @@ use Core\Backup;
 
 // Backups require super-admin privileges
 Auth::requireCapability('manage_settings');
+Auth::requireSection('backups');
 
 $message = '';
 $messageType = 'success';

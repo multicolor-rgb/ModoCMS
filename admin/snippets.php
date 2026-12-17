@@ -7,6 +7,17 @@ use Core\Database;
 use Core\Security;
 
 Auth::requireCapability('manage_settings');
+Auth::requireSection('snippets');
+
+$editorEngine = Auth::editorEngine();
+$tiptapPreset = \Core\Router::getOption('tiptap_preset', 'standard') === 'basic' ? 'basic' : 'standard';
+$quillPreset = (string) \Core\Router::getOption('quill_preset', 'standard');
+if (!in_array($quillPreset, ['basic', 'standard', 'advanced', 'custom'], true)) {
+    $quillPreset = 'standard';
+}
+$quillCustom = (string) \Core\Router::getOption('quill_custom_toolbar', '');
+require_once __DIR__ . '/views/tiptap-labels.php';
+require_once __DIR__ . '/views/quill-labels.php';
 
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     \Core\PageCache::purge();
@@ -140,6 +151,11 @@ require_once __DIR__ . '/views/header.php';
             <div class="form-group">
                 <label class="form-label" for="content"><?= _e('Content') ?></label>
                 <textarea class="form-control" id="snippet-editor" name="content" rows="12" placeholder="<p>...</p>"><?= htmlspecialchars((string) $form['content'], ENT_QUOTES, 'UTF-8') ?></textarea>
+                <?php if ($editorEngine === 'tiptap'): ?>
+                    <div id="snippet-editor-tiptap"></div>
+                <?php elseif ($editorEngine === 'quill'): ?>
+                    <div id="snippet-editor-quill"></div>
+                <?php endif; ?>
                 <small style="color: var(--text-muted);"><?= _e('Accepts HTML or plain text. Nested [snippet:...] tags are supported.') ?></small>
             </div>
 
@@ -157,7 +173,7 @@ require_once __DIR__ . '/views/header.php';
                 <?php endif; ?>
             </div>
 
-            <?php if (class_exists('Hooks')) { \Hooks::doAction('admin-edit-form', (int) $form['id']); } ?>
+            <?php if (class_exists(\Core\Hooks::class)) { \Core\Hooks::doAction('admin-edit-form', (int) $form['id']); } ?>
         </form>
     </div>
     <div class="card">
@@ -252,8 +268,27 @@ document.querySelectorAll('.copy-shortcode').forEach(function (btn) {
 });
 </script>
 
+<?php if ($editorEngine === 'tinymce'): ?>
 <script src="assets/vendor/tinymce/tinymce.min.js"></script>
 <script src="assets/js/grid-editor.js"></script>
+<?php elseif ($editorEngine === 'tiptap'): ?>
+<link rel="stylesheet" href="assets/css/tiptap-editor.css">
+<script src="assets/vendor/tiptap/tiptap.min.js"></script>
+<script src="assets/js/modo-tiptap.js"></script>
+<?php elseif ($editorEngine === 'quill'): ?>
+<link rel="stylesheet" href="assets/vendor/quill/quill.snow.css">
+<link rel="stylesheet" href="assets/css/quill-editor.css">
+<script src="assets/vendor/quill/quill.min.js"></script>
+<script src="assets/js/modo-quill.js"></script>
+<?php else: ?>
+<link rel="stylesheet" href="assets/vendor/codemirror/codemirror.min.css">
+<link rel="stylesheet" href="assets/vendor/codemirror/dracula.min.css">
+<script src="assets/vendor/codemirror/codemirror.min.js"></script>
+<script src="assets/vendor/codemirror/mode/xml/xml.min.js"></script>
+<script src="assets/vendor/codemirror/mode/javascript/javascript.min.js"></script>
+<script src="assets/vendor/codemirror/mode/css/css.min.js"></script>
+<script src="assets/vendor/codemirror/mode/htmlmixed/htmlmixed.min.js"></script>
+<?php endif; ?>
 <script>
     window.MODO_GRID_CSS = <?= json_encode(\Core\CssFramework::editorContentCss(), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?>;
     window.MODO_GRID_STYLE = <?= json_encode(\Core\CssFramework::editorContentStyle(), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?>;
@@ -266,8 +301,58 @@ document.querySelectorAll('.copy-shortcode').forEach(function (btn) {
 </script>
 <script>
 (function () {
-    if (typeof tinymce === 'undefined') return;
+    const engine = <?= json_encode($editorEngine) ?>;
+    const ta = document.getElementById('snippet-editor');
+    if (!ta) return;
     const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+    let tiptapEditor = null;
+    let quillEditor = null;
+    let htmlCm = null;
+
+    if (engine === 'tiptap') {
+        const host = document.getElementById('snippet-editor-tiptap');
+        if (!host || typeof window.ModoTiptap === 'undefined') return;
+        tiptapEditor = window.ModoTiptap.create({
+            host: host,
+            content: ta.value,
+            preset: <?= json_encode($tiptapPreset) ?>,
+            placeholder: <?= json_encode(__('Start writing...')) ?>,
+            labels: <?= json_encode(modo_tiptap_labels(), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?>,
+            onChange: function (html) { ta.value = html; }
+        });
+        ta.style.display = 'none';
+    } else if (engine === 'quill') {
+        const host = document.getElementById('snippet-editor-quill');
+        if (!host || typeof window.ModoQuill === 'undefined') return;
+        quillEditor = window.ModoQuill.create({
+            host: host,
+            content: ta.value,
+            preset: <?= json_encode($quillPreset) ?>,
+            customToolbar: <?= json_encode($quillCustom, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?>,
+            placeholder: <?= json_encode(__('Start writing...')) ?>,
+            labels: <?= json_encode(modo_quill_labels(), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?>,
+            onChange: function (html) { ta.value = html; }
+        });
+        ta.style.display = 'none';
+    } else if (engine === 'html') {
+        if (typeof CodeMirror === 'undefined') return;
+        htmlCm = CodeMirror.fromTextArea(ta, {
+            mode: 'htmlmixed',
+            lineNumbers: true,
+            lineWrapping: true,
+            theme: isDark ? 'dracula' : 'default'
+        });
+        htmlCm.setSize(null, 420);
+    }
+
+    document.addEventListener('submit', function () {
+        if (tiptapEditor) ta.value = tiptapEditor.getHTML();
+        if (quillEditor) ta.value = quillEditor.getHTML();
+        if (htmlCm) htmlCm.save();
+    }, true);
+
+    if (engine !== 'tinymce') return;
+    if (typeof tinymce === 'undefined') return;
     tinymce.init({
         selector: '#snippet-editor',
         height: 420,

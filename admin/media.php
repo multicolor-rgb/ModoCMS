@@ -8,6 +8,7 @@ use Core\MediaLibrary;
 use Core\Security;
 
 Auth::requireCapability('manage_media');
+Auth::requireSection('media');
 
 $db = Database::getConnection();
 $csrfToken = Security::generateCsrfToken();

@@ -25,6 +25,9 @@ if (!Auth::check()) {
 if (!Auth::can('manage_media') && !Auth::can('manage_pages')) {
     mediaTransformError(403, 'forbidden');
 }
+if (!Auth::canAccessSection('media')) {
+    mediaTransformError(403, 'forbidden');
+}
 if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
     header('Allow: POST');
     mediaTransformError(405, 'method');
