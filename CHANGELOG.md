@@ -15,6 +15,7 @@ z [Semantic Versioning](https://semver.org/lang/pl/).
 - **Układ edycji dokumentu:** przycisk przenosi panel ustawień pod edytor treści lub z powrotem z boku. Wybór jest zapamiętywany dla konta.
 - **Dostosowanie panelu:** ukrywanie sekcji dla konta, układ i widżety kokpitu, presety i grupy menu, poziome menu z rozwijanymi listami oraz schematy kolorów (WordPress, Grav, Bludit).
 - **Motyw panelu:** poprawione przełączanie jasnego i ciemnego motywu.
+- **Dokumentacja:** przewodnik obsługi opisuje wszystkie edytory, ich ustawienia, układ edycji i dostosowanie panelu. Strona projektu ma nowe zrzuty ekranu kokpitu, edytorów i ustawień.
 
 ### Zmienione
 

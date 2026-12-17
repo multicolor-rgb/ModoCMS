@@ -21,6 +21,22 @@ e-mail i hasła ustawionego podczas instalacji.
 
 W profilu (**awatar w prawym górnym rogu → Mój profil**) zmienisz e-mail, język
 panelu, motyw panelu (`Automatyczny`, `Jasny`, `Ciemny`), hasło, 2FA i token API.
+Znajdziesz tam też ustawienia wyglądu panelu i kokpitu.
+
+### Dostosowanie panelu
+
+Każde konto może ustawić panel pod siebie:
+
+- **Motyw panelu** — `Automatyczny`, `Jasny` lub `Ciemny`.
+- **Schemat kolorów** — `Domyślny`, `WordPress`, `Grav CMS` albo `Bludit`.
+- **Układ menu** — pionowy pasek boczny albo poziome menu u góry z rozwijanymi listami.
+- **Presety menu** — `Grupy domyślne`, `Płaski pasek`, `Kompaktowy` i `Minimalny`. Możesz też zmienić kolejność pozycji, ukryć wybrane pozycje albo przypisać je do grupy.
+- **Ukryte sekcje** — administrator może ukryć wybrane sekcje dla konkretnego konta w **Użytkownicy**. Ukryte pozycje nie pojawiają się w menu.
+
+<figure class="doc-shot">
+  <img src="/assets/img/screenshots/admin-profile.webp" alt="Mój profil z ustawieniami wyglądu panelu i menu nawigacji" loading="lazy">
+  <figcaption>Mój profil: schemat kolorów, układ menu, presety i przypisanie pozycji do grup.</figcaption>
+</figure>
 
 ---
 
@@ -45,6 +61,21 @@ tylko wtedy, gdy to konieczne. Wykresy 14- i 30-dniowe ukrywają etykiety
 wartości, aby nie nachodziły na siebie; dokładne liczby pozostają w podpowiedziach
 po najechaniu na słupek lub punkt.
 
+Kokpit możesz dostosować dla swojego konta. Przycisk **Dostosuj kokpit**
+(na stronie kokpitu) albo **Mój profil → Układ kokpitu** pozwala wybrać liczbę
+kolumn, ukryć widżety, zmienić ich kolejność i ustawić pełną szerokość.
+Ustawienia zapisują się od razu.
+
+<figure class="doc-shot">
+  <img src="/assets/img/screenshots/dashboard.webp" alt="Kokpit Modo CMS z oceną kondycji strony, statystykami i wykresem ruchu" loading="lazy">
+  <figcaption>Kokpit: kondycja strony, statystyki, ruch i ostatnio zmienione dokumenty.</figcaption>
+</figure>
+
+<figure class="doc-shot">
+  <img src="/assets/img/screenshots/dashboard-layout.webp" alt="Układ kokpitu: liczba kolumn, widżety i kolejność" loading="lazy">
+  <figcaption>Układ kokpitu: liczba kolumn, ukrywanie widżetów, kolejność i pełna szerokość.</figcaption>
+</figure>
+
 ---
 
 ## 3. Treść
@@ -59,7 +90,7 @@ status, autora i język.
 |---|---|
 | Tytuł | Widoczny nagłówek i domyślne źródło sluga. |
 | Slug | Segment URL. Zmiana tworzy automatyczny redirect 301. |
-| Treść | Treść TinyMCE, media, gridy i snippety. |
+| Treść | Treść z wybranego edytora (TinyMCE, TipTap, Quill lub HTML), media, gridy i snippety. |
 | Status | Opublikowany lub szkic. |
 | Data publikacji | Opcjonalna przyszła data — wpis jest ukryty do tego czasu. |
 | Typ strony | Preset z domyślnymi polami niestandardowymi. |
@@ -140,17 +171,68 @@ Odpowiedni `<link rel="alternate">` dodaje automatycznie `theme_head()`.
 
 ## 4. Edytor
 
-Dołączony TinyMCE obsługuje:
+### Wybór edytora
 
-- nagłówki, pogrubienie/kursywę, listy, cytaty, linki i tabele,
-- obrazy z biblioteki mediów lub bezpośredni upload,
-- builder gridów (Bootstrap, Bulma, Pico, UIkit, Foundation, Tailwind,
-  Modo Grid lub własny CSS),
-- snippety przez shortcode `[snippet:nazwa]`,
-- podgląd kodu i pełny ekran.
+Edytor wybierasz w **Ustawienia → Treści → Silnik edytora**. Wybór dotyczy
+całego panelu. Wszystkie edytory działają lokalnie, bez CDN, i zapisują treść
+jako HTML — zmiana edytora nie konwertuje istniejącej treści.
 
-Do obrazów używaj przycisku **Media**. Wgrane zdjęcia otrzymują miniatury, a
-przy włączonej opcji także kopię WebP.
+| Edytor | Do czego służy |
+|---|---|
+| TinyMCE | Klasyczny WYSIWYG z presetami paska, builderem gridów, snippetami, podglądem kodu i pełnym ekranem. Domyślny edytor. |
+| TipTap | Lekki WYSIWYG z presetami `Podstawowy` i `Rozszerzony`: nagłówki, listy, cytaty, tabele, linki, obrazy, kod i pełny ekran. |
+| Quill | WYSIWYG z presetami `Podstawowy`, `Standardowy`, `Zaawansowany` i `Własny` (własny pasek narzędzi z listy tokenów). |
+| Kod HTML (CodeMirror) | Surowy HTML z numeracją linii i kolorowaniem składni; bez paska narzędzi. |
+
+Presety paska wybierasz w tym samym miejscu. Pola niestandardowe typu TinyMCE
+zawsze używają TinyMCE.
+
+<figure class="doc-shot">
+  <img src="/assets/img/screenshots/editor-settings.webp" alt="Ustawienia systemowe, zakładka Treści: wybór silnika edytora i presetu paska" loading="lazy">
+  <figcaption>Ustawienia → Treści: silnik edytora i preset paska narzędzi.</figcaption>
+</figure>
+
+TinyMCE ma dodatkowo builder gridów (Bootstrap, Bulma, Pico, UIkit, Foundation,
+Tailwind, Modo Grid lub własny CSS) oraz snippety przez shortcode
+`[snippet:nazwa]`.
+
+<figure class="doc-shot">
+  <img src="/assets/img/screenshots/editor-tiptap.webp" alt="Edycja strony w TipTap z paskiem narzędzi i panelem ustawień z boku" loading="lazy">
+  <figcaption>TipTap: pasek narzędzi, wgrywanie obrazów, pełny ekran i panel ustawień z boku.</figcaption>
+</figure>
+
+<figure class="doc-shot">
+  <img src="/assets/img/screenshots/editor-quill.webp" alt="Edycja strony w Quill z paskiem narzędzi" loading="lazy">
+  <figcaption>Quill: presety paska, wstawianie obrazów i pełny ekran.</figcaption>
+</figure>
+
+<figure class="doc-shot">
+  <img src="/assets/img/screenshots/editor-html.webp" alt="Edycja strony w edytorze kodu HTML opartym na CodeMirror" loading="lazy">
+  <figcaption>Kod HTML (CodeMirror): surowy HTML z numeracją linii.</figcaption>
+</figure>
+
+### Obrazy
+
+W TipTap i Quill wstawisz obraz na trzy sposoby:
+
+- przyciskiem **⇪** (wgranie pliku z dysku),
+- przeciągając plik na edytor,
+- wklejając obraz ze schowka.
+
+Pliki trafiają przez `upload.php` — ten sam mechanizm co w TinyMCE. Wgrane
+zdjęcia otrzymują miniatury, a przy włączonej opcji także kopię WebP. Przycisk
+**Media** / **Obraz** otwiera bibliotekę mediów.
+
+### Pełny ekran
+
+TipTap i Quill mają przycisk **⛶**. Pełny ekran można też zamknąć klawiszem
+`Esc`.
+
+### Układ edycji dokumentu
+
+Przycisk **Panel pod edytorem** / **Panel z boku** (na górze strony edycji)
+przenosi panel ustawień dokumentu pod edytor albo z powrotem na bok. Wybór jest
+zapamiętywany dla konta i działa przy następnym otwarciu edytora.
 
 ---
 
@@ -216,7 +298,7 @@ zmianami zrób backup.
 | Zakładka | Co ustawia |
 |---|---|
 | Ogólne | Tytuł, opis, domena, strona główna, motyw, języki, branding, menu nagłówka, domyślne ustawienia customizera. |
-| Treść | Toolbar edytora, grid, rewizje, autosave. |
+| Treść | Silnik edytora i presety paska, grid, rewizje, autosave, ręczne porządkowanie. |
 | SEO i social | Format tytułu, hreflang, domyślne Open Graph, skrypty head/footer. |
 | Bezpieczeństwo | Limity brute-force na konto i na IP, nagłówki/CSP, 2FA, timeout sesji, ważność tokenu API, zaufane hosty/proxy, link do dziennika logowań i wyjątków IP. |
 | Wydajność | Cache pełnostronicowy i TTL, retencja statystyk/audytu, media/WebP/miniatury. |

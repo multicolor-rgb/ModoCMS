@@ -46,8 +46,8 @@ const DOCS = [
     en: 'usage.md',
     title: { pl: 'Obsługa systemu', en: 'Using Modo CMS' },
     desc: {
-      pl: 'Logowanie, treść, drzewo stron, ręczne porządkowanie, kategorie, media, motywy, ustawienia, użytkownicy i backupy.',
-      en: 'Sign-in, content, page tree, manual ordering, categories, media, themes, settings, users and backups.'
+      pl: 'Logowanie, edytory treści, dostosowanie panelu, drzewo stron, kategorie, media, motywy, ustawienia, użytkownicy i backupy.',
+      en: 'Sign-in, content editors, panel customisation, page tree, categories, media, themes, settings, users and backups.'
     },
     icon: 'book'
   },
@@ -514,7 +514,7 @@ function shell({ lang, title, description, active, canonical, body, langSwitch =
   <meta name="twitter:description" content="${escapeHtml(description)}">
   <meta name="twitter:image" content="${SITE_URL}/assets/img/og-image.jpg">
 
-  <link rel="stylesheet" href="/assets/css/style.css?v=3.9.0">
+  <link rel="stylesheet" href="/assets/css/style.css?v=4.1.0">
   ${scripts}
 </head>
 <body data-page="${active}"${staticLang ? ` data-static-lang="${lang}"` : ''}>
@@ -550,7 +550,7 @@ ${body}
 
   ${footer(lang)}
 
-  <script src="/assets/js/main.js?v=3.9.0" defer></script>
+  <script src="/assets/js/main.js?v=4.1.0" defer></script>
 </body>
 </html>
 `;
@@ -692,7 +692,7 @@ write(path.join(OUT, 'docs', 'index.html'), `<!DOCTYPE html>
   <meta name="description" content="Dokumentacja Modo CMS — przewodniki po instalacji, wtyczkach, motywach i API.">
   <link rel="canonical" href="${SITE_URL}/docs/">
   <link rel="icon" type="image/svg+xml" href="/assets/img/favicon.svg">
-  <link rel="stylesheet" href="/assets/css/style.css?v=3.9.0">
+  <link rel="stylesheet" href="/assets/css/style.css?v=4.1.0">
   <script>
     try {
       var l = localStorage.getItem('modo-lang');
@@ -756,7 +756,7 @@ ${rendered.html}
   <meta name="description" content="Modo CMS changelog — all notable changes, in Polish and English.">
   <link rel="canonical" href="${SITE_URL}/changelog/">
   <link rel="icon" type="image/svg+xml" href="/assets/img/favicon.svg">
-  <link rel="stylesheet" href="/assets/css/style.css?v=3.9.0">
+  <link rel="stylesheet" href="/assets/css/style.css?v=4.1.0">
   <script>
     try {
       var l = localStorage.getItem('modo-lang');

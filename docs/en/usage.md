@@ -22,7 +22,22 @@ the password chosen during installation.
 
 Your profile (**top-right avatar → My Profile**) lets you change the e-mail,
 admin language, admin theme (`Auto`, `Light`, `Dark`), password, 2FA and API
-token.
+token. It also contains the admin panel and dashboard appearance settings.
+
+### Admin panel customisation
+
+Each account can adjust the panel:
+
+- **Admin theme** — `Auto`, `Light` or `Dark`.
+- **Panel colour scheme** — `Default`, `WordPress`, `Grav CMS` or `Bludit`.
+- **Menu layout** — a vertical sidebar or a horizontal top menu with dropdowns.
+- **Menu presets** — `Default groups`, `Flat bar`, `Compact` and `Minimal`. You can also change the order of items, hide selected items or assign them to a group.
+- **Hidden sections** — an administrator can hide selected sections for one account in **Users**. Hidden items do not appear in the menu.
+
+<figure class="doc-shot">
+  <img src="/assets/img/screenshots/admin-profile.webp" alt="My Profile with panel appearance settings and navigation menu" loading="lazy">
+  <figcaption>My Profile: colour scheme, menu layout, presets and item groups.</figcaption>
+</figure>
 
 ---
 
@@ -46,6 +61,21 @@ horizontally only when necessary. Charts covering 14 or 30 days hide value
 labels so they do not overlap; exact numbers remain available in the tooltips
 shown when hovering a bar or point.
 
+You can adjust the dashboard for your account. **Customize dashboard** (on the
+dashboard) or **My Profile → Dashboard layout** lets you choose the number of
+columns, hide widgets, change their order and set full width. Settings are
+saved immediately.
+
+<figure class="doc-shot">
+  <img src="/assets/img/screenshots/dashboard.webp" alt="Modo CMS dashboard with site health score, statistics and traffic chart" loading="lazy">
+  <figcaption>Dashboard: site health, statistics, traffic and recently updated documents.</figcaption>
+</figure>
+
+<figure class="doc-shot">
+  <img src="/assets/img/screenshots/dashboard-layout.webp" alt="Dashboard layout: number of columns, widgets and order" loading="lazy">
+  <figcaption>Dashboard layout: columns, widget visibility, order and full width.</figcaption>
+</figure>
+
 ---
 
 ## 3. Content
@@ -60,7 +90,7 @@ author and language.
 |---|---|
 | Title | Visible heading and default source for the slug. |
 | Slug | URL segment. Changing it creates an automatic 301 redirect. |
-| Content | TinyMCE content, media, grids and snippets. |
+| Content | Content from the selected editor (TinyMCE, TipTap, Quill or HTML), media, grids and snippets. |
 | Status | Published or draft. |
 | Publish date | Optional future date — the entry stays hidden until then. |
 | Page type | Reusable preset with default custom fields. |
@@ -142,17 +172,68 @@ matching `<link rel="alternate">` is added automatically by `theme_head()`.
 
 ## 4. Editor
 
-The bundled TinyMCE editor supports:
+### Choosing an editor
 
-- headings, bold/italic, lists, quotes, links and tables,
-- images from the Media Library or direct upload,
-- the grid builder (Bootstrap, Bulma, Pico, UIkit, Foundation, Tailwind,
-  Modo Grid or custom CSS),
-- snippets via the `[snippet:name]` shortcode,
-- code view and fullscreen.
+Choose the editor in **Settings → Content → Editor Engine**. The choice applies
+to the whole admin panel. Every editor runs locally, without a CDN, and stores
+content as HTML — switching editors never converts existing content.
 
-Use the **Media** button for images. Uploaded images receive generated
-thumbnails and, when enabled, a WebP copy.
+| Editor | What it is for |
+|---|---|
+| TinyMCE | Classic WYSIWYG with toolbar presets, the grid builder, snippets, code view and fullscreen. The default editor. |
+| TipTap | Lightweight WYSIWYG with `Basic` and `Advanced` presets: headings, lists, quotes, tables, links, images, code and fullscreen. |
+| Quill | WYSIWYG with `Basic`, `Standard`, `Advanced` and `Custom` presets (a custom toolbar from a token list). |
+| HTML code (CodeMirror) | Raw HTML with line numbers and syntax highlighting; no toolbar. |
+
+Toolbar presets are selected in the same place. Custom fields of type TinyMCE
+always use TinyMCE.
+
+<figure class="doc-shot">
+  <img src="/assets/img/screenshots/editor-settings.webp" alt="Settings, Content tab: editor engine and toolbar preset selection" loading="lazy">
+  <figcaption>Settings → Content: editor engine and toolbar preset.</figcaption>
+</figure>
+
+TinyMCE also has the grid builder (Bootstrap, Bulma, Pico, UIkit, Foundation,
+Tailwind, Modo Grid or custom CSS) and snippets via the `[snippet:name]`
+shortcode.
+
+<figure class="doc-shot">
+  <img src="/assets/img/screenshots/editor-tiptap.webp" alt="Editing a page in TipTap with a toolbar and side settings panel" loading="lazy">
+  <figcaption>TipTap: toolbar, image upload, fullscreen and the settings panel on the side.</figcaption>
+</figure>
+
+<figure class="doc-shot">
+  <img src="/assets/img/screenshots/editor-quill.webp" alt="Editing a page in Quill with a toolbar" loading="lazy">
+  <figcaption>Quill: toolbar presets, image insertion and fullscreen.</figcaption>
+</figure>
+
+<figure class="doc-shot">
+  <img src="/assets/img/screenshots/editor-html.webp" alt="Editing a page in the HTML code editor based on CodeMirror" loading="lazy">
+  <figcaption>HTML code (CodeMirror): raw HTML with line numbers.</figcaption>
+</figure>
+
+### Images
+
+In TipTap and Quill you can insert an image in three ways:
+
+- with the **⇪** button (upload a file from disk),
+- drag a file onto the editor,
+- paste an image from the clipboard.
+
+Files go through `upload.php` — the same mechanism as TinyMCE. Uploaded images
+receive generated thumbnails and, when enabled, a WebP copy. The **Media** /
+**Image** button opens the media library.
+
+### Fullscreen
+
+TipTap and Quill have a **⛶** button. You can also leave fullscreen with `Esc`.
+
+### Document edit layout
+
+The **Sidebar below** / **Sidebar on the side** button (at the top of the edit
+screen) moves the document settings panel below the editor or back to the
+side. The choice is remembered per account and applies the next time you open
+the editor.
 
 ---
 
@@ -218,7 +299,7 @@ down. Keep a backup before large changes.
 | Tab | What it controls |
 |---|---|
 | General | Site title, description, canonical URL, homepage, theme, languages, branding, header menu, customizer defaults. |
-| Content | Editor toolbar, grid framework, revisions, autosave. |
+| Content | Editor engine and toolbar presets, grid framework, revisions, autosave, manual ordering. |
 | SEO & Social | Title format, hreflang, Open Graph defaults, custom head/footer scripts. |
 | Security | Brute-force limits per account and per IP, security headers/CSP, 2FA, session timeout, API token lifetime, trusted hosts/proxies, link to the sign-in log and IP exceptions. |
 | Performance | Full-page cache and TTL, retention for statistics/audit logs, media/WebP/thumbnail settings. |
