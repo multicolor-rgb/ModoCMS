@@ -38,6 +38,44 @@ Każde konto może ustawić panel pod siebie:
   <figcaption>Mój profil: schemat kolorów, układ menu, presety i przypisanie pozycji do grup.</figcaption>
 </figure>
 
+Układ menu i schemat kolorów działają niezależnie. Poniżej ten sam kokpit w pionowym
+pasku bocznym i w poziomym menu u góry, w czterech schematach kolorów.
+
+<div class="doc-shots">
+  <figure class="doc-shot">
+    <img src="/assets/img/screenshots/panel-vertical-default.webp" alt="Panel w pionie, schemat Domyślny" loading="lazy">
+    <figcaption>Pionowy panel, schemat Domyślny.</figcaption>
+  </figure>
+  <figure class="doc-shot">
+    <img src="/assets/img/screenshots/panel-vertical-wordpress.webp" alt="Panel w pionie, schemat WordPress" loading="lazy">
+    <figcaption>Pionowy panel, schemat WordPress.</figcaption>
+  </figure>
+  <figure class="doc-shot">
+    <img src="/assets/img/screenshots/panel-vertical-grav.webp" alt="Panel w pionie, schemat Grav CMS" loading="lazy">
+    <figcaption>Pionowy panel, schemat Grav CMS.</figcaption>
+  </figure>
+  <figure class="doc-shot">
+    <img src="/assets/img/screenshots/panel-vertical-bludit.webp" alt="Panel w pionie, schemat Bludit" loading="lazy">
+    <figcaption>Pionowy panel, schemat Bludit.</figcaption>
+  </figure>
+  <figure class="doc-shot">
+    <img src="/assets/img/screenshots/panel-horizontal-default.webp" alt="Panel w poziomie, schemat Domyślny" loading="lazy">
+    <figcaption>Poziomy panel, schemat Domyślny.</figcaption>
+  </figure>
+  <figure class="doc-shot">
+    <img src="/assets/img/screenshots/panel-horizontal-wordpress.webp" alt="Panel w poziomie, schemat WordPress" loading="lazy">
+    <figcaption>Poziomy panel, schemat WordPress.</figcaption>
+  </figure>
+  <figure class="doc-shot">
+    <img src="/assets/img/screenshots/panel-horizontal-grav.webp" alt="Panel w poziomie, schemat Grav CMS" loading="lazy">
+    <figcaption>Poziomy panel, schemat Grav CMS.</figcaption>
+  </figure>
+  <figure class="doc-shot">
+    <img src="/assets/img/screenshots/panel-horizontal-bludit.webp" alt="Panel w poziomie, schemat Bludit" loading="lazy">
+    <figcaption>Poziomy panel, schemat Bludit.</figcaption>
+  </figure>
+</div>
+
 ---
 
 ## 2. Dashboard

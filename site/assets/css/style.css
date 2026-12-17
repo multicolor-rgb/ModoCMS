@@ -388,6 +388,10 @@ h1, h2, h3 { line-height: 1.1; margin: 0; letter-spacing: -0.02em; }
 #screenshots { scroll-margin-top: 90px; }
 .shots { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; }
 .shots--teaser { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.shots--compact { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.shots-subhead { margin: 38px 0 16px; }
+.shots-subhead h3 { font-size: 1.15rem; margin-bottom: 6px; }
+.shots-subhead p { color: var(--muted); font-size: 14px; margin: 0; }
 .shot {
   margin: 0; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden;
   background: linear-gradient(180deg, rgba(19, 28, 49, 0.9), rgba(15, 23, 42, 0.7));
@@ -718,6 +722,9 @@ html[lang="en"] [data-lang-only="en"] { display: revert; }
 .prose .doc-shot { margin: 1.5em 0; }
 .prose .doc-shot img { width: 100%; height: auto; display: block; box-shadow: var(--shadow); }
 .prose .doc-shot figcaption { margin-top: 9px; color: var(--muted-2); font-size: 13px; line-height: 1.5; }
+.prose .doc-shots { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin: 1.5em 0; }
+.prose .doc-shots .doc-shot { margin: 0; }
+@media (max-width: 640px) { .prose .doc-shots { grid-template-columns: 1fr; } }
 .prose .table-wrap { overflow-x: auto; margin: 1.3em 0; border: 1px solid var(--border); border-radius: 12px; }
 .prose .table-wrap table { border-collapse: collapse; width: 100%; min-width: 520px; margin: 0; }
 .prose th, .prose td { border-bottom: 1px solid var(--border); border-right: 1px solid var(--border); padding: 9px 13px; text-align: left; vertical-align: top; }
@@ -753,9 +760,11 @@ html[lang="en"] [data-lang-only="en"] { display: revert; }
   .docs-nav { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
   .download-grid { grid-template-columns: 1fr; }
   .shots, .shots--teaser { grid-template-columns: 1fr; }
+  .shots--compact { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @media (max-width: 640px) {
+  .shots--compact { grid-template-columns: 1fr; }
   .docs-pager { flex-direction: column; }
   .docs-pager__next { text-align: left; }
   .page-hero { padding-top: 38px; }
