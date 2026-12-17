@@ -17,7 +17,7 @@ $currentType = $_GET['type'] ?? 'all';
 $currentLang = $_GET['lang'] ?? 'all';
 $currentPageType = isset($_GET['page_type']) ? (int) $_GET['page_type'] : 0;
 $searchQuery = trim((string) ($_GET['q'] ?? ''));
-$currentPage = max(1, (int) ($_GET['pg'] ?? 1));
+$listPage = max(1, (int) ($_GET['pg'] ?? 1));
 $perPage = 50;
 $showTrash = (($_GET['trash'] ?? '') === '1');
 if ($showTrash) {
@@ -492,8 +492,8 @@ $countStmt = $db->prepare("SELECT COUNT(*) FROM pages p LEFT JOIN page_types pt 
 $countStmt->execute($params);
 $totalItems = (int) $countStmt->fetchColumn();
 $totalPages = max(1, (int) ceil($totalItems / $perPage));
-$currentPage = min($currentPage, $totalPages);
-$offset = ($currentPage - 1) * $perPage;
+$listPage = min($listPage, $totalPages);
+$offset = ($listPage - 1) * $perPage;
 
 $sql .= $whereSql;
 $sql .= " ORDER BY " . ($canReorder
@@ -858,21 +858,21 @@ require_once __DIR__ . '/views/header.php';
 <?php if ($totalPages > 1): ?>
 <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 4px 0 24px;">
     <span style="font-size: 12px; color: var(--text-muted);">
-        <?= htmlspecialchars(sprintf(__('Page %1$d of %2$d (%3$d items)'), $currentPage, $totalPages, $totalItems), ENT_QUOTES, 'UTF-8') ?>
+        <?= htmlspecialchars(sprintf(__('Page %1$d of %2$d (%3$d items)'), $listPage, $totalPages, $totalItems), ENT_QUOTES, 'UTF-8') ?>
     </span>
     <div style="display: flex; gap: 6px; flex-wrap: wrap;">
-        <?php if ($currentPage > 1): ?>
-            <a class="btn btn-secondary" style="padding: 5px 11px; font-size: 12px;" href="<?= htmlspecialchars($listUrl . '&pg=' . ($currentPage - 1), ENT_QUOTES, 'UTF-8') ?>">&larr;</a>
+        <?php if ($listPage > 1): ?>
+            <a class="btn btn-secondary" style="padding: 5px 11px; font-size: 12px;" href="<?= htmlspecialchars($listUrl . '&pg=' . ($listPage - 1), ENT_QUOTES, 'UTF-8') ?>">&larr;</a>
         <?php endif; ?>
         <?php
-        $startPage = max(1, $currentPage - 2);
-        $endPage = min($totalPages, $currentPage + 2);
+        $startPage = max(1, $listPage - 2);
+        $endPage = min($totalPages, $listPage + 2);
         for ($pageNumber = $startPage; $pageNumber <= $endPage; $pageNumber++):
         ?>
-            <a class="btn <?= $pageNumber === $currentPage ? 'btn-primary' : 'btn-secondary' ?>" style="padding: 5px 11px; font-size: 12px;" href="<?= htmlspecialchars($listUrl . '&pg=' . $pageNumber, ENT_QUOTES, 'UTF-8') ?>"><?= $pageNumber ?></a>
+            <a class="btn <?= $pageNumber === $listPage ? 'btn-primary' : 'btn-secondary' ?>" style="padding: 5px 11px; font-size: 12px;" href="<?= htmlspecialchars($listUrl . '&pg=' . $pageNumber, ENT_QUOTES, 'UTF-8') ?>"><?= $pageNumber ?></a>
         <?php endfor; ?>
-        <?php if ($currentPage < $totalPages): ?>
-            <a class="btn btn-secondary" style="padding: 5px 11px; font-size: 12px;" href="<?= htmlspecialchars($listUrl . '&pg=' . ($currentPage + 1), ENT_QUOTES, 'UTF-8') ?>">&rarr;</a>
+        <?php if ($listPage < $totalPages): ?>
+            <a class="btn btn-secondary" style="padding: 5px 11px; font-size: 12px;" href="<?= htmlspecialchars($listUrl . '&pg=' . ($listPage + 1), ENT_QUOTES, 'UTF-8') ?>">&rarr;</a>
         <?php endif; ?>
     </div>
 </div>
